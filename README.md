@@ -21,6 +21,8 @@ the local experiments.
   `v1.0.0` LKM is built by `build-bakasu-lkm.yml` and committed under
   `aera-core/prebuilt/aera/root/bakasu/`; its `ksud` is extracted from the
   official manager APK.
+  BakaSU online LKM refresh will not find an upstream LKM asset; use the
+  bundled provider. Its official manager APK can still be downloaded online.
 - The current Test 2 environment and FinaSU assets are under `assets/`.
 - Build output images are **not** stored in git. The existing Test images are
   kept locally; GitHub blocks files over 100 MB.
@@ -29,6 +31,20 @@ Provider metadata is currently a compiled table in
 `aeraui/features/root/root_manager.hpp`; adding another provider requires a
 table entry, enum value, and bundled/online assets. Moving the table to an
 external catalog is the next step for no-rebuild provider additions.
+
+The Root Manager provider list is currently:
+
+| ID | Provider | Manager package | ksud |
+| --- | --- | --- | --- |
+| `kernelsu` | KernelSU | `me.weishu.kernelsu` | `/sbin/ksud` |
+| `kernelsu-next` | KernelSU Next | `com.rifsxd.ksunext` | `/sbin/ksud` |
+| `finasu` | FinaSU | `me.yuki.fina` | `/sbin/ksud-fina` |
+| `sukisu-ultra` | SukiSU Ultra | `com.sukisu.ultra` | `/sbin/ksud` |
+| `bakasu` | BakaSU | `com.resukisu.resukisu`, `org.bakasu.bakasu` | `/sbin/ksud-baka` |
+
+FinaSU's coexistence guard is still present: when a FinaSU installation is
+detected, the other providers are locked from mutation, while FinaSU itself
+remains selectable.
 
 ## Layout
 
