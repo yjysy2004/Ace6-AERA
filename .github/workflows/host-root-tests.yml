@@ -1,0 +1,31 @@
+name: Host root-provider tests
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'aera-core/aeraui/features/root/**'
+      - 'aera-core/aeraui/tests/**'
+      - '.github/workflows/host-root-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Compile and run host tests
+        run: |
+          set -e
+          g++ -std=c++17 -I aera-core aera-core/aeraui/tests/root_module_assets_test.cpp -o /tmp/root_module_assets_test
+          /tmp/root_module_assets_test
+          g++ -std=c++17 -DEXPECT_ROOT_ENABLED=1 -DAERA_ENABLE_ROOT_MANAGER=1 -I aera-core \
+            aera-core/aeraui/tests/root_manager_flag_test.cpp -o /tmp/root_manager_flag_test
+          /tmp/root_manager_flag_test
+          g++ -std=c++17 -I aera-core aera-core/aeraui/tests/finasu_guard_test.cpp -o /tmp/finasu_guard_test
+          /tmp/finasu_guard_test

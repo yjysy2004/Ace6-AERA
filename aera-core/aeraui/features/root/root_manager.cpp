@@ -1,6 +1,7 @@
 /* Copyright (C) 2026 AERA Recovery Project contributors
  * SPDX-License-Identifier: Apache-2.0 */
 #include "root_manager.hpp"
+#include "finasu_guard.hpp"
 #include "../../../aera_shared_storage.hpp"
 #include "kernel_kmi.hpp"
 #include "module_assets.hpp"
@@ -42,6 +43,7 @@ namespace aeraui::root {
 namespace {
 
 constexpr char kKsud[] = "/sbin/ksud";
+constexpr char kFinaKsud[] = "/data/adb/ksud";
 constexpr char kMagiskboot[] = "/sbin/magiskboot";
 constexpr char kRoot[] = "/sdcard/AERA/RootManager";
 constexpr char kCache[] = "/sdcard/AERA/RootManager/cache";
@@ -254,6 +256,14 @@ bool RunCapture(const std::vector<std::string> &arguments, std::string *output,
 
 std::string CaptureKsud(std::initializer_list<const char *> arguments) {
   std::vector<std::string> command{kKsud};
+  for (const char *argument : arguments) command.emplace_back(argument);
+  std::string output;
+  return RunCapture(command, &output) ? Trim(output) : std::string();
+}
+
+std::string CaptureKsudFor(Provider provider,
+                           std::initializer_list<const char *> arguments) {
+  std::vector<std::string> command{ProviderInfoFor(provider).ksud};
   for (const char *argument : arguments) command.emplace_back(argument);
   std::string output;
   return RunCapture(command, &output) ? Trim(output) : std::string();
@@ -482,31 +492,22 @@ bool Download(const std::string &url, const std::string &path, uint64_t limit,
 }
 
 const char *Repository(Provider provider) {
-  switch (provider) {
-    case Provider::kKernelSU: return "tiann/KernelSU";
-    case Provider::kKernelSUNext: return "KernelSU-Next/KernelSU-Next";
-    case Provider::kSukiSU: return "SukiSU-Ultra/SukiSU-Ultra";
-  }
-  return "";
+  return ProviderInfoFor(provider).repository;
 }
 
 const char *ProviderId(Provider provider) {
-  switch (provider) {
-    case Provider::kKernelSU: return "kernelsu";
-    case Provider::kKernelSUNext: return "kernelsu-next";
-    case Provider::kSukiSU: return "sukisu-ultra";
-  }
-  return "";
+  return ProviderInfoFor(provider).id;
 }
 
 const char *ManagerPackage(Provider provider) {
-  switch (provider) {
-    case Provider::kKernelSU: return "me.weishu.kernelsu";
-    case Provider::kKernelSUNext: return "com.rifsxd.ksunext";
-    case Provider::kSukiSU: return "com.sukisu.ultra";
-  }
-  return "";
+  const auto &packages = ProviderInfoFor(provider).manager_packages;
+  return packages.empty() ? "" : packages.front();
 }
+
+const std::vector<const char *> &ManagerPackages(Provider provider) {
+  return ProviderInfoFor(provider).manager_packages;
+}
+
 
 std::string ManagerStagingPath(Provider provider) {
   return std::string(kManagerStaging) + "/" + ProviderId(provider) + ".apk";
@@ -559,19 +560,20 @@ bool ManagerAssetName(Provider provider, const std::string &name) {
                  [](unsigned char c) { return std::tolower(c); });
   if (lower.size() < 5 || lower.compare(lower.size() - 4, 4, ".apk") ||
       lower.find("spoof") != std::string::npos) return false;
-  switch (provider) {
-    case Provider::kKernelSU:
-      return lower.compare(0, 9, "kernelsu_") == 0 &&
-             lower.find("next") == std::string::npos &&
-             lower.find("release") != std::string::npos;
-    case Provider::kKernelSUNext:
-      return lower.compare(0, 14, "kernelsu_next_") == 0 &&
-             lower.find("release") != std::string::npos;
-    case Provider::kSukiSU:
-      return lower.compare(0, 7, "sukisu_") == 0 &&
-             lower.find("release") != std::string::npos;
+  const auto &info = ProviderInfoFor(provider);
+  bool prefix_match = false;
+  for (const char *prefix : info.manager_asset_prefixes) {
+    if (lower.compare(0, strlen(prefix), prefix) == 0) {
+      prefix_match = true;
+      break;
+    }
   }
-  return false;
+  if (!prefix_match) return false;
+  for (const char *token : info.manager_asset_tokens)
+    if (lower.find(token) == std::string::npos) return false;
+  for (const char *excluded : info.manager_asset_excludes)
+    if (lower.find(excluded) != std::string::npos) return false;
+  return true;
 }
 
 bool PackageListed(const std::string &package_name) {
@@ -1211,11 +1213,11 @@ bool Patch(const Request &request, Progress &progress) {
   progress.value.store(64);
   std::string patch_log;
   std::vector<std::string> patch_command{
-      kKsud, "boot-patch", "-b", backup, "-m", module,
+      ProviderInfoFor(request.provider).ksud, "boot-patch", "-b", backup, "-m", module,
       "--partition", "init_boot", "--kmi", device.kmi,
       "-o", kWork, "--out-name", "patched.img"};
   // ksud 3.3 uses its built-in boot image patcher; older helpers need magiskboot.
-  if (CaptureKsud({"boot-patch", "--help"}).find("--magiskboot") !=
+  if (CaptureKsudFor(request.provider, {"boot-patch", "--help"}).find("--magiskboot") !=
       std::string::npos) {
     patch_command.insert(patch_command.end(), {"--magiskboot", kMagiskboot});
   }
@@ -1321,7 +1323,8 @@ bool Rollback(const Request &request, Progress &progress) {
 
 std::vector<Module> LoadModules() {
   std::string text;
-  if (!RunCapture({kKsud, "module", "list"}, &text)) return {};
+  const char *module_ksud = IsFinaSUPresent() ? kFinaKsud : kKsud;
+  if (!RunCapture({module_ksud, "module", "list"}, &text)) return {};
   Json::Value root;
   Json::CharReaderBuilder builder;
   std::string errors;
@@ -1424,7 +1427,9 @@ bool ModuleCommand(const Request &request, Progress &progress) {
                         request.job == Job::kDisableModule ? "disable" : "uninstall";
   SetText(progress, std::string(command) + " module", request.module_id);
   std::string output;
-  const bool ok = RunCapture({kKsud, "module", command, request.module_id}, &output);
+  const bool ok = RunCapture(
+      {ProviderInfoFor(request.provider).ksud, "module", command, request.module_id},
+      &output);
   progress.value.store(100);
   SetText(progress, ok ? "Module updated" : "Module operation failed",
           ok ? request.module_id : Trim(output));
@@ -1455,7 +1460,8 @@ bool UpdateModule(const Request &request, Progress &progress) {
   SetText(progress, "Installing with ksud", module.name);
   progress.value.store(82);
   std::string output;
-  const bool ok = RunCapture({kKsud, "module", "install", zip}, &output);
+  const bool ok = RunCapture(
+      {ProviderInfoFor(request.provider).ksud, "module", "install", zip}, &output);
   progress.value.store(100);
   SetText(progress, ok ? "Module update installed" : "Module installation failed",
           ok ? i18n::Format("%s will be active after reboot.",
@@ -1468,12 +1474,7 @@ bool UpdateModule(const Request &request, Progress &progress) {
 }  // namespace
 
 const char *ProviderName(Provider provider) {
-  switch (provider) {
-    case Provider::kKernelSU: return "KernelSU";
-    case Provider::kKernelSUNext: return "KernelSU Next";
-    case Provider::kSukiSU: return "SukiSU Ultra";
-  }
-  return "KernelSU";
+  return ProviderInfoFor(provider).name;
 }
 
 Status Probe() {
@@ -1483,6 +1484,7 @@ Status Probe() {
     return status;
   }
   status.ksud_available = access(kKsud, X_OK) == 0 && access(kMagiskboot, X_OK) == 0;
+  status.finasu_present = IsFinaSUPresent();
   utsname name{};
   if (uname(&name) == 0) status.kernel_release = name.release;
   if (!status.ksud_available) {
@@ -1713,7 +1715,13 @@ ManagerStatus InspectManager(Provider provider) {
     status.detail = "Unlock data to inspect the Android manager app.";
     return status;
   }
-  status.installed = PackageListed(status.package_name);
+  status.installed = false;
+  for (const char *package_name : ManagerPackages(provider)) {
+    if (PackageListed(package_name)) {
+      status.installed = true;
+      break;
+    }
+  }
   const std::string staged_apk = ManagerStagingPath(provider);
   const bool has_staged_apk = access(staged_apk.c_str(), R_OK) == 0;
   const bool installer_pending =
@@ -1762,6 +1770,16 @@ bool Run(const Request &request, Progress &progress) {
     return false;
   }
   progress.value.store(0); progress.downloaded.store(0); progress.total.store(0);
+  const bool finasu_read_only = request.job == Job::kRefreshModules ||
+                                request.job == Job::kRefreshRelease ||
+                                request.job == Job::kInspectTarget;
+  if (IsFinaSUPresent() && request.provider != Provider::kFinaSU &&
+      !finasu_read_only) {
+    SetText(progress, "FinaSU preserved",
+            "An existing FinaSU installation was found. Other root providers "
+            "are locked; select FinaSU to manage it.");
+    return false;
+  }
   aera::shared_storage::RepairOnExit shared_permissions(kRoot);
   switch (request.job) {
     case Job::kRefreshRelease: {

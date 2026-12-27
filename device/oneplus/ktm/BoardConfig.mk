@@ -132,6 +132,7 @@ AERA_INCLUDE_REPACKTOOLS := true
 AERA_INCLUDE_RESETPROP := true
 
 # Only ship root-provider modules for the device's Android kernel version.
+AERA_ENABLE_ROOT_MANAGER := 1
 AERA_ROOT_MODULE_KERNELS := 6.6
 
 # Debug

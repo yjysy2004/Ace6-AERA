@@ -1818,8 +1818,16 @@ static int RecoveryRunJobImpl(const JobRequest &request) {
     operation.slot = request.root_slot;
     operation.verify_target_kernel = true;
     if (request.root_provider == "kernelsu") operation.provider = root::Provider::kKernelSU;
-    else if (request.root_provider == "next") operation.provider = root::Provider::kKernelSUNext;
-    else if (request.root_provider == "sukisu") operation.provider = root::Provider::kSukiSU;
+    else if (request.root_provider == "next" ||
+             request.root_provider == "kernelsu-next")
+      operation.provider = root::Provider::kKernelSUNext;
+    else if (request.root_provider == "finasu")
+      operation.provider = root::Provider::kFinaSU;
+    else if (request.root_provider == "sukisu" ||
+             request.root_provider == "sukisu-ultra")
+      operation.provider = root::Provider::kSukiSU;
+    else if (request.root_provider == "bakasu")
+      operation.provider = root::Provider::kBakaSU;
     else return 1;
     if (request.root_action == "inspect") operation.job = root::Job::kInspectTarget;
     else if (request.root_action == "refresh") operation.job = root::Job::kRefreshRelease;

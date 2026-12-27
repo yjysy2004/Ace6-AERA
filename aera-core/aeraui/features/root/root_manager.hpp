@@ -18,7 +18,53 @@ inline constexpr bool Enabled() {
 #endif
 }
 
-enum class Provider { kKernelSU, kKernelSUNext, kSukiSU };
+enum class Provider { kKernelSU, kKernelSUNext, kFinaSU, kSukiSU, kBakaSU };
+
+struct ProviderInfo {
+  Provider provider;
+  const char *id;
+  const char *name;
+  const char *repository;
+  const char *ksud;
+  std::vector<const char *> manager_packages;
+  std::vector<const char *> manager_asset_prefixes;
+  std::vector<const char *> manager_asset_tokens;
+  std::vector<const char *> manager_asset_excludes;
+  std::vector<const char *> module_asset_patterns;
+  bool module_archive = false;
+};
+
+inline const std::vector<ProviderInfo> &ProviderInfos() {
+  static const std::vector<ProviderInfo> providers = {
+      {Provider::kKernelSU, "kernelsu", "KernelSU", "tiann/KernelSU",
+       "/sbin/ksud", {"me.weishu.kernelsu"}, {"kernelsu_"}, {"release"},
+       {"next", "spoof"}, {"lkm-aarch64-{kmi}_kernelsu.ko"}, false},
+      {Provider::kKernelSUNext, "kernelsu-next", "KernelSU Next",
+       "KernelSU-Next/KernelSU-Next", "/sbin/ksud",
+       {"com.rifsxd.ksunext"}, {"kernelsu_next_"}, {"release"}, {"spoof"},
+       {"aarch64_{kmi}_kernelsu.ko", "aarch64-{kmi}_kernelsu.ko",
+        "{kmi}_kernelsu.ko"},
+       false},
+      {Provider::kFinaSU, "finasu", "FinaSU", "LyraVoid/FinaSU",
+       "/sbin/ksud-fina", {"me.yuki.fina"}, {"finasu_"}, {"release"},
+       {"spoof"}, {"aarch64_{kmi}_kernelsu.ko"}, false},
+      {Provider::kSukiSU, "sukisu-ultra", "SukiSU Ultra",
+       "SukiSU-Ultra/SukiSU-Ultra", "/sbin/ksud", {"com.sukisu.ultra"},
+       {"sukisu_"}, {"release"}, {"spoof"},
+       {"lkm-aarch64-{kmi}_kernelsu.ko", "aarch64-{kmi}-lkm.zip"}, true},
+      {Provider::kBakaSU, "bakasu", "BakaSU", "Baka-SU/BakaSU",
+       "/sbin/ksud-baka", {"com.resukisu.resukisu", "org.bakasu.bakasu"},
+       {"bakasu_"}, {"arm64-v8a", "release"}, {"wear", "spoof"},
+       {"{kmi}_kernelsu.ko", "aarch64-{kmi}_kernelsu.ko"}, false},
+  };
+  return providers;
+}
+
+inline const ProviderInfo &ProviderInfoFor(Provider provider) {
+  for (const auto &info : ProviderInfos())
+    if (info.provider == provider) return info;
+  return ProviderInfos().front();
+}
 enum class Job {
   kRefreshRelease,
   kPatch,
@@ -38,6 +84,7 @@ struct Status {
   bool kmi_supported = false;
   bool init_boot_available = false;
   bool storage_ready = false;
+  bool finasu_present = false;
   std::string kernel_release;
   std::string kmi;
   std::string slot;

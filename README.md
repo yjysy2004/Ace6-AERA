@@ -11,16 +11,24 @@ the local experiments.
 
 - AERA core: `1cabc50919d2587ba986f679f946f52963130fc1` (source snapshot).
 - Device tree: current `device/oneplus/ktm` from `work2`.
-- The FinaSU coexistence guard is in `patches/aera-finasu-coexist.patch` and
-  is applied by the build script.
+- Root Manager now has a provider table with KernelSU, KernelSU Next, FinaSU,
+  SukiSU Ultra, and BakaSU. `AERA_ENABLE_ROOT_MANAGER := 1` is set in the
+  device tree.
+- The FinaSU coexistence guard is included in the core source. When FinaSU
+  is installed, other providers are locked but the FinaSU provider itself
+  remains selectable and manageable.
+- BakaSU's upstream release does not publish LKM assets. The pinned
+  `v1.0.0` LKM is built by `build-bakasu-lkm.yml` and committed under
+  `aera-core/prebuilt/aera/root/bakasu/`; its `ksud` is extracted from the
+  official manager APK.
 - The current Test 2 environment and FinaSU assets are under `assets/`.
 - Build output images are **not** stored in git. The existing Test images are
   kept locally; GitHub blocks files over 100 MB.
 
-The root-manager source still has the upstream three-provider enum
-(KernelSU, KernelSU Next, SukiSU Ultra). The FinaSU provider registration,
-BakaSU support, and the external provider registry are the next source
-changes; do not treat the current tree as the final provider list.
+Provider metadata is currently a compiled table in
+`aeraui/features/root/root_manager.hpp`; adding another provider requires a
+table entry, enum value, and bundled/online assets. Moving the table to an
+external catalog is the next step for no-rebuild provider additions.
 
 ## Layout
 
@@ -28,6 +36,7 @@ changes; do not treat the current tree as the final provider list.
 aera-core/                 AERA recovery source snapshot
 device/oneplus/ktm/        Ace 6 device tree and target prebuilts
 assets/finasu/             FinaSU app, LKM, ksud, ksuinit and license
+assets/bakasu/             BakaSU app, LKM and ksud
 assets/network-pack/       bundled network modules and firmware
 patches/                   source patches applied by the build
 tools/                     build/verification scripts and source references

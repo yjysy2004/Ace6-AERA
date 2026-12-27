@@ -32,7 +32,7 @@ struct RootUi {
   lv_obj_t *manager_button = nullptr;
   lv_obj_t *module_list = nullptr;
   lv_obj_t *module_summary = nullptr;
-  lv_obj_t *provider_buttons[3] = {};
+  std::vector<lv_obj_t *> provider_buttons;
   lv_obj_t *slot_buttons[2] = {};
   lv_timer_t *timer = nullptr;
   ActionCallback callback = nullptr;
@@ -108,14 +108,14 @@ void SetBusy(RootUi *state, bool busy) {
 
 void LoadSnapshot(RootUi *state) {
   root::Status device = root::Probe();
-  const root::Provider providers[] = {root::Provider::kKernelSU,
-      root::Provider::kKernelSUNext, root::Provider::kSukiSU};
-  for (root::Provider provider : providers)
-    root::BundledRelease(provider, device.kmi);
+  for (const auto &info : root::ProviderInfos())
+    root::BundledRelease(info.provider, device.kmi);
   const std::string slot = state->slot.empty() ? device.slot : state->slot;
   root::PatchInfo patch = root::InspectSlot(slot);
   auto modules = root::InstalledModules();
   std::lock_guard<std::mutex> lock(state->data_mutex);
+  if (device.finasu_present)
+    state->provider = root::Provider::kFinaSU;
   state->device = std::move(device);
   state->patch = std::move(patch);
   state->modules = std::move(modules);
@@ -250,6 +250,8 @@ void ModuleAction(RootUi *state, const root::Module &module, root::Job job) {
 void RenderModules(RootUi *state) {
   if (!state->module_list) return;
   lv_obj_clean(state->module_list);
+  const bool finasu_locked =
+      state->device.finasu_present && state->provider != root::Provider::kFinaSU;
   const auto modules = state->modules;
   const size_t updates = std::count_if(modules.begin(), modules.end(),
       [](const root::Module &module) { return module.update_available; });
@@ -293,11 +295,15 @@ void RenderModules(RootUi *state) {
                                                      : root::Job::kEnableModule);
         });
     StyleRootButton(toggle);
+    if (finasu_locked)
+      lv_obj_add_state(toggle, LV_STATE_DISABLED);
     lv_obj_set_pos(toggle, card_width - 410, 24);
     lv_obj_set_size(toggle, 190, 82);
     auto *remove = Button(card, LV_SYMBOL_TRASH,
         [state, module] { ModuleAction(state, module, root::Job::kRemoveModule); });
     StyleRootButton(remove, true);
+    if (finasu_locked)
+      lv_obj_add_state(remove, LV_STATE_DISABLED);
     lv_obj_set_pos(remove, card_width - 200, 24);
     lv_obj_set_size(remove, 150, 82);
     if (module.update_available) {
@@ -306,6 +312,8 @@ void RenderModules(RootUi *state) {
       auto *update = Button(card, update_text.c_str(),
           [state, module] { ModuleAction(state, module, root::Job::kUpdateModule); });
       StyleRootButton(update);
+      if (finasu_locked)
+        lv_obj_add_state(update, LV_STATE_DISABLED);
       lv_obj_set_pos(update, 24, 126);
       lv_obj_set_size(update, card_width - 74, 90);
     } else {
@@ -331,7 +339,10 @@ void RenderModules(RootUi *state) {
 void RefreshUi(RootUi *state) {
   const bool supported = state->device.ksud_available && state->device.kmi_supported &&
                          state->device.init_boot_available;
-  const std::string status = supported ? "Kernel compatible" : "Patching unavailable";
+  const bool finasu = state->device.finasu_present;
+  const bool finasu_blocks = finasu && state->provider != root::Provider::kFinaSU;
+  const std::string status = finasu ? "FinaSU installed" :
+      supported ? "Kernel compatible" : "Patching unavailable";
   i18n::BindLabel(state->hero_status, status.c_str());
   std::string detail = state->device.kernel_release;
   if (!state->device.kmi.empty())
@@ -341,10 +352,25 @@ void RefreshUi(RootUi *state) {
     detail += "\n";
     detail += i18n::Translate("Internal storage is locked");
   }
+  if (finasu) {
+    detail += "\n";
+    detail += i18n::Translate(
+        "FinaSU is installed. Other providers are locked; the FinaSU "
+        "provider can still be managed.");
+  }
   i18n::BindLabel(state->hero_detail, detail.c_str());
 
-  for (size_t i = 0; i < 3; ++i)
-    SetSelected(state->provider_buttons[i], static_cast<size_t>(state->provider) == i);
+  const auto &infos = root::ProviderInfos();
+  for (size_t i = 0; i < infos.size() && i < state->provider_buttons.size(); ++i)
+    SetSelected(state->provider_buttons[i], infos[i].provider == state->provider);
+  for (size_t i = 0; i < infos.size() && i < state->provider_buttons.size(); ++i) {
+    if (!state->provider_buttons[i]) continue;
+    if (state->busy.load() ||
+        (finasu && infos[i].provider != root::Provider::kFinaSU))
+      lv_obj_add_state(state->provider_buttons[i], LV_STATE_DISABLED);
+    else
+      lv_obj_remove_state(state->provider_buttons[i], LV_STATE_DISABLED);
+  }
   SetSelected(state->slot_buttons[0], state->slot == "a");
   SetSelected(state->slot_buttons[1], state->slot == "b");
 
@@ -372,12 +398,13 @@ void RefreshUi(RootUi *state) {
           ? "Up to date" : "Already patched";
   i18n::BindLabel(lv_obj_get_child(state->patch_button, 0), patch_action);
   FitButtonLabel(state->patch_button);
-  if (!supported || !state->device.storage_ready ||
+  if (finasu_blocks || !supported || !state->device.storage_ready ||
       (state->patch.patched && !update_available))
     lv_obj_add_state(state->patch_button, LV_STATE_DISABLED);
   else if (!state->busy.load())
     lv_obj_remove_state(state->patch_button, LV_STATE_DISABLED);
-  if ((!state->patch.patched && !state->patch.aera_verified) || !state->device.storage_ready)
+  if (finasu_blocks || (!state->patch.patched && !state->patch.aera_verified) ||
+      !state->device.storage_ready)
     lv_obj_add_state(state->rollback_button, LV_STATE_DISABLED);
   else if (!state->busy.load())
     lv_obj_remove_state(state->rollback_button, LV_STATE_DISABLED);
@@ -395,7 +422,7 @@ void RefreshUi(RootUi *state) {
   StyleRootButton(state->manager_button,
                   manager.installed && !manager.removal_pending);
   FitButtonLabel(state->manager_button);
-  if (manager.removal_pending || manager.staged ||
+  if (finasu_blocks || manager.removal_pending || manager.staged ||
       !state->device.storage_ready)
     lv_obj_add_state(state->manager_button, LV_STATE_DISABLED);
   else if (!state->busy.load())
@@ -488,25 +515,32 @@ void BuildRootManagerScene(lv_obj_t *screen, ActionCallback callback, void *cont
 
   auto *provider_title = Label(state->list, "ROOT PROVIDER", &lv_font_montserrat_20, kMuted);
   lv_obj_set_pos(provider_title, 18, 278);
-  const root::Provider providers[] = {root::Provider::kKernelSU,
-      root::Provider::kKernelSUNext, root::Provider::kSukiSU};
-  for (size_t i = 0; i < 3; ++i) {
-    state->provider_buttons[i] = Button(state->list, root::ProviderName(providers[i]),
-        [state, provider = providers[i]] {
+  const auto &provider_infos = root::ProviderInfos();
+  state->provider_buttons.assign(provider_infos.size(), nullptr);
+  const int provider_columns = 3;
+  const size_t provider_rows =
+      (provider_infos.size() + provider_columns - 1) / provider_columns;
+  const int layout_shift = provider_rows > 1 ? (provider_rows - 1) * 124 : 0;
+  for (size_t i = 0; i < provider_infos.size(); ++i) {
+    const root::Provider provider = provider_infos[i].provider;
+    state->provider_buttons[i] = Button(state->list, root::ProviderName(provider),
+        [state, provider] {
           if (state->busy.load()) return;
           state->provider = provider;
           root::BundledRelease(provider, state->device.kmi);
           RefreshUi(state);
         });
-    const int provider_width = (list_width - 76) / 3;
+    const int provider_width = (list_width - 76) / provider_columns;
+    const int row = static_cast<int>(i) / provider_columns;
+    const int column = static_cast<int>(i) % provider_columns;
     lv_obj_set_pos(state->provider_buttons[i],
-                   static_cast<int>(i) * (provider_width + 20), 320);
+                   column * (provider_width + 20), 320 + row * 124);
     lv_obj_set_size(state->provider_buttons[i], provider_width, 104);
     StyleRootButton(state->provider_buttons[i]);
   }
 
   auto *slot_title = Label(state->list, "TARGET SLOT", &lv_font_montserrat_20, kMuted);
-  lv_obj_set_pos(slot_title, 18, 462);
+  lv_obj_set_pos(slot_title, 18, 462 + layout_shift);
   for (size_t i = 0; i < 2; ++i) {
     const std::string slot(1, i ? 'b' : 'a');
     state->slot_buttons[i] = Button(state->list, ("init_boot_" + slot).c_str(),
@@ -518,14 +552,14 @@ void BuildRootManagerScene(lv_obj_t *screen, ActionCallback callback, void *cont
         });
     const int slot_width = (list_width - 48) / 2;
     lv_obj_set_pos(state->slot_buttons[i],
-                   static_cast<int>(i) * (slot_width + 20), 504);
+                   static_cast<int>(i) * (slot_width + 20), 504 + layout_shift);
     lv_obj_set_size(state->slot_buttons[i], slot_width, 104);
     StyleRootButton(state->slot_buttons[i]);
   }
 
   auto *patch_card = lv_obj_create(state->list);
   Panel(patch_card, 34, kMainSheet);
-  lv_obj_set_pos(patch_card, 0, 646);
+  lv_obj_set_pos(patch_card, 0, 646 + layout_shift);
   lv_obj_set_size(patch_card, list_width, 358);
   state->patch_status = Label(patch_card, "Inspecting init_boot…", &lv_font_montserrat_36, kText);
   lv_obj_set_pos(state->patch_status, 32, 28);
@@ -572,7 +606,7 @@ void BuildRootManagerScene(lv_obj_t *screen, ActionCallback callback, void *cont
 
   auto *manager_card = lv_obj_create(state->list);
   Panel(manager_card, 34, kMainSheet);
-  lv_obj_set_pos(manager_card, 0, 1040);
+  lv_obj_set_pos(manager_card, 0, 1040 + layout_shift);
   lv_obj_set_size(manager_card, list_width, 258);
   auto *manager_plate = lv_obj_create(manager_card);
   Panel(manager_plate, 22, IconBackground());
@@ -605,20 +639,20 @@ void BuildRootManagerScene(lv_obj_t *screen, ActionCallback callback, void *cont
   lv_obj_set_size(state->manager_button, 420, 106);
 
   auto *modules_title = Label(state->list, "MODULES", &lv_font_montserrat_20, kMuted);
-  lv_obj_set_pos(modules_title, 18, 1340);
+  lv_obj_set_pos(modules_title, 18, 1340 + layout_shift);
   state->module_summary = Label(state->list, "Reading installed modules…",
                                 &lv_font_montserrat_24, kMutedStrong);
-  lv_obj_set_pos(state->module_summary, 18, 1380);
+  lv_obj_set_pos(state->module_summary, 18, 1380 + layout_shift);
   auto *refresh = Button(state->list, "Check updates", [state] {
     root::Request request; request.job = root::Job::kRefreshModules;
     Start(state, request);
   });
   StyleRootButton(refresh);
-  lv_obj_set_pos(refresh, list_width - 350, 1330);
+  lv_obj_set_pos(refresh, list_width - 350, 1330 + layout_shift);
   lv_obj_set_size(refresh, 350, 96);
   state->module_list = lv_obj_create(state->list);
   Clear(state->module_list);
-  lv_obj_set_pos(state->module_list, 0, 1450);
+  lv_obj_set_pos(state->module_list, 0, 1450 + layout_shift);
   lv_obj_set_size(state->module_list, list_width, 1200);
   lv_obj_remove_flag(state->module_list, LV_OBJ_FLAG_SCROLLABLE);
 
@@ -631,15 +665,15 @@ void BuildRootManagerScene(lv_obj_t *screen, ActionCallback callback, void *cont
   }, 80, state);
   state->worker = std::thread([state] {
     root::Status device = root::Probe();
-    const root::Provider providers[] = {root::Provider::kKernelSU,
-        root::Provider::kKernelSUNext, root::Provider::kSukiSU};
-    for (root::Provider provider : providers)
-      root::BundledRelease(provider, device.kmi);
+    for (const auto &info : root::ProviderInfos())
+      root::BundledRelease(info.provider, device.kmi);
     const std::string slot = device.slot;
     root::PatchInfo patch = root::InspectSlot(slot);
     auto modules = root::InstalledModules();
     {
       std::lock_guard<std::mutex> lock(state->data_mutex);
+      if (device.finasu_present)
+        state->provider = root::Provider::kFinaSU;
       state->device = std::move(device);
       state->slot = slot;
       state->patch = std::move(patch);
