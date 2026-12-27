@@ -19,6 +19,12 @@ jobs:
       - name: Check out
         uses: actions/checkout@v4
 
+      - name: Install host headers
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
+            libjsoncpp-dev libselinux1-dev libssl-dev
+
       - name: Compile and run host tests
         run: |
           set -e
@@ -29,3 +35,14 @@ jobs:
           /tmp/root_manager_flag_test
           g++ -std=c++17 -I aera-core aera-core/aeraui/tests/finasu_guard_test.cpp -o /tmp/finasu_guard_test
           /tmp/finasu_guard_test
+
+      - name: Syntax-check root manager
+        run: |
+          set -e
+          mkdir -p /tmp/aera-hostdeps
+          printf '#pragma once\ntypedef struct _lv_obj_t lv_obj_t;\n' > /tmp/aera-hostdeps/lvgl.h
+          g++ -std=c++17 -fsyntax-only \
+            -I aera-core -I aera-core/aeraui/include -I aera-core/aeraui \
+            -I aera-core/aeraui/components -I /tmp/aera-hostdeps \
+            -I /usr/include/jsoncpp \
+            aera-core/aeraui/features/root/root_manager.cpp

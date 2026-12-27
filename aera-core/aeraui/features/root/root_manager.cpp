@@ -655,6 +655,23 @@ bool FetchRelease(Provider provider, const Status &device, Progress &progress,
     release.error = "The running kernel KMI is not supported by ksud.";
     return false;
   }
+  // BakaSU only publishes the manager APK, not an LKM, in its release. The
+  // recovery keeps a v1.0.0 LKM built from its pinned DDK workflow; use that
+  // for the kernel patch while the manager app remains downloadable online.
+  if (provider == Provider::kBakaSU) {
+    Release bundled = BundledRelease(provider, device.kmi);
+    if (!bundled.available) {
+      release.error = bundled.error.empty()
+          ? "No bundled BakaSU module is available for this kernel."
+          : bundled.error;
+      return false;
+    }
+    release = bundled;
+    progress.value.store(18);
+    SetText(progress, "BakaSU bundled provider",
+            "The upstream release has no LKM; using the pinned bundled module.");
+    return true;
+  }
   if (!EnsureDirectory(kWork)) {
     release.error = "Could not create temporary root workspace."; return false;
   }
@@ -1788,8 +1805,9 @@ bool Run(const Request &request, Progress &progress) {
           request.verify_target_kernel ? ProbeSlot(request.slot) : Probe(), progress, release);
       if (!ok) SetText(progress, "No compatible release", release.error);
       else { progress.value.store(100); SetText(progress, "Ready to patch",
-          i18n::Format("%s %s • online release • %s",
+          i18n::Format("%s %s • %s • %s",
               ProviderName(request.provider), release.version.c_str(),
+              release.bundled ? "bundled module" : "online release",
               release.asset_name.c_str())); }
       return ok;
     }

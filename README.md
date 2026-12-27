@@ -17,12 +17,15 @@ the local experiments.
 - The FinaSU coexistence guard is included in the core source. When FinaSU
   is installed, other providers are locked but the FinaSU provider itself
   remains selectable and manageable.
+- FinaSU provider assets are 2.2.1; the 2.2.0 APK/ksud/ksuinit/LKM are kept
+  under `assets/finasu/2.2.0/`.
 - BakaSU's upstream release does not publish LKM assets. The pinned
   `v1.0.0` LKM is built by `build-bakasu-lkm.yml` and committed under
   `aera-core/prebuilt/aera/root/bakasu/`; its `ksud` is extracted from the
   official manager APK.
-  BakaSU online LKM refresh will not find an upstream LKM asset; use the
-  bundled provider. Its official manager APK can still be downloaded online.
+  BakaSU online LKM refresh falls back to the bundled provider because the
+  upstream release has no LKM asset. Its official manager APK can still be
+  downloaded online.
 - The current Test 2 environment and FinaSU assets are under `assets/`.
 - Build output images are **not** stored in git. The existing Test images are
   kept locally; GitHub blocks files over 100 MB.
