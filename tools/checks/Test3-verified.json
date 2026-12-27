@@ -1,0 +1,31 @@
+{
+  "sha256": "40b0467d1c8ca7c2ab83bf357f8c880d02abef5dc772b751003f2d19667107a6",
+  "bytes": 104857600,
+  "ramdisk_size": 90355270,
+  "ramdisk_expanded_size": 324924928,
+  "entries": 4447,
+  "avb_algorithm": "NONE",
+  "avb_rollback_index": 1,
+  "margin_before_avb_limit": 14426112,
+  "kernel": null,
+  "modules": {
+    "6.6.118-android15-8-ge10635625ae9-abogki577807702-4k": 44,
+    "6.6.142-android15-8-4k-uwu": 80
+  },
+  "default_language": "zh_CN",
+  "catalog_rows_fixed": {
+    "zh_CN": 37,
+    "zh_TW": 37
+  },
+  "language_references_patched": 11,
+  "hardware_tested": false,
+  "unverified": [
+    "WiFi hardware",
+    "cellular provider",
+    "module dependency load",
+    "display/touch/GPU/audio",
+    "decryption",
+    "fingerprint",
+    "root"
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "sha256": "92c260229402103f54b2e8d386c6ec412cc2ab73ce8b20898866dcb1bee018e4",
+  "bytes": 104857600,
+  "ramdisk_size": 97074416,
+  "entries": 4228,
+  "avb_algorithm": "NONE",
+  "avb_rollback_index": 1,
+  "margin_before_avb_limit": 7708672,
+  "hardware_files": 53,
+  "security_files": 5,
+  "provider_slots": [
+    "KernelSU",
+    "FinaSU",
+    "SukiSU Ultra"
+  ],
+  "kernel": null,
+  "hardware_tested": false,
+  "features": "AERA 1cabc509 main executable / UI preserved; target hardware, audio and mobile retained"
+}

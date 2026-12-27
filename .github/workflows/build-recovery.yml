@@ -1,0 +1,72 @@
+name: Build Ace 6 AERA recovery
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ace6-aera-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: [self-hosted, linux, x64, aera]
+    timeout-minutes: 600
+    env:
+      AOSP_TREE: /srv/aera/android16
+      CCACHE_DIR: /srv/aera/ccache
+      CCACHE_MAXSIZE: 8G
+      USE_CCACHE: "1"
+      JOBS: "8"
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check self-hosted workspace capacity
+        run: |
+          df -h /srv
+          test -d /srv/aera || {
+            echo "/srv/aera must be a persistent Linux filesystem on the runner" >&2
+            exit 1
+          }
+
+      - name: Restore ccache
+        uses: actions/cache/restore@v4
+        with:
+          path: /srv/aera/ccache
+          key: aera-ccache-${{ runner.os }}-${{ hashFiles('aera-core/**', 'device/**', 'patches/**', 'scripts/**') }}-${{ github.run_id }}
+          restore-keys: |
+            aera-ccache-${{ runner.os }}-${{ hashFiles('aera-core/**', 'device/**', 'patches/**', 'scripts/**') }}-
+            aera-ccache-${{ runner.os }}-
+
+      - name: Sync AOSP and overlay Ace 6 sources
+        run: |
+          mkdir -p "$CCACHE_DIR"
+          scripts/sync-aosp.sh 2>&1 | tee build.log
+
+      - name: Build recovery
+        timeout-minutes: 540
+        run: |
+          scripts/build-recovery.sh 2>&1 | tee -a build.log
+
+      - name: Save ccache even after failure
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: /srv/aera/ccache
+          key: aera-ccache-${{ runner.os }}-${{ hashFiles('aera-core/**', 'device/**', 'patches/**', 'scripts/**') }}-${{ github.run_id }}
+
+      - name: Upload recovery and build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ace6-aera-build-${{ github.run_number }}
+          path: |
+            build.log
+            ${{ env.AOSP_TREE }}/out/target/product/ktm/recovery.img
+          retention-days: 14
+          if-no-files-found: warn
