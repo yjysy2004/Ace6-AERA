@@ -1,0 +1,40 @@
+name: Build BakaSU LKM
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/ylarod/ddk-min:android15-6.6-20261202
+      options: --privileged
+    timeout-minutes: 60
+    steps:
+      - name: Check out BakaSU source
+        uses: actions/checkout@v4
+        with:
+          repository: Baka-SU/BakaSU
+          ref: v1.0.0
+          path: bakasu
+
+      - name: Build android15-6.6 LKM
+        working-directory: bakasu/kernel
+        run: |
+          git config --global --add safe.directory '*' || true
+          CONFIG_KSU=m CONFIG_KSU_MULTI_MANAGER_SUPPORT=y \
+            CONFIG_KSU_TRACEPOINT_HOOK=y CC=clang make
+          mkdir -p /github/workspace/out
+          cp kernelsu.ko /github/workspace/out/android15-6.6_kernelsu.ko
+          llvm-strip -d /github/workspace/out/android15-6.6_kernelsu.ko || true
+          ls -lh /github/workspace/out/android15-6.6_kernelsu.ko
+
+      - name: Upload LKM
+        uses: actions/upload-artifact@v4
+        with:
+          name: bakasu-android15-6.6-lkm
+          path: /github/workspace/out/android15-6.6_kernelsu.ko
+          retention-days: 14
