@@ -1,4 +1,4 @@
-name: Ace6 R5g regression + image
+name: Ace6 R5h regression + image
 on:
   workflow_dispatch:
   push:
@@ -148,7 +148,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: needs.host.result == 'success' && needs.ui.result == 'success'
         with:
-          name: Ace6-R5g-${{ github.sha }}
+          name: Ace6-R5h-${{ github.sha }}
           path: out/
           compression-level: 0
           retention-days: 5

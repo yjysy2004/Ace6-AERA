@@ -4,7 +4,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from r5f.image import parse,ramdisk,sha
 from switch import CALL,CAVE,CODE,BRANCH,ORIGINAL
 if not __debug__:raise RuntimeError('assertions required')
-img=Path(sys.argv[1]).read_bytes();e=parse(ramdisk(img));failed=[];lines=['## R5g 镜像检查','',f'SHA-256 `{sha(img)}` · {len(e)} 个条目。文件和配置检查不代表硬件已通过。','']
+img=Path(sys.argv[1]).read_bytes();e=parse(ramdisk(img));failed=[];lines=['## R5h 镜像检查','',f'SHA-256 `{sha(img)}` · {len(e)} 个条目。文件和配置检查不代表硬件已通过。','']
 def data(k):return e[k][1]
 def check(label,func):
     try:func();lines.append('- PASS '+label)
@@ -36,14 +36,52 @@ def network():
     for key,value in [('init.recovery.qcom.rc',b'start aera-mobile-apn-prepare'),('init.recovery.wifi.rc',b'service wpa_supplicant /system/bin/wpa_supplicant'),('system/etc/init/hw/init.rc',b'service aera-cellular /system/bin/aera-cellular-launch'),('system/bin/aera-cellular-launch',b'exec /system/bin/aera-cellular-provider')]:assert value in data(key),key
     for name in 'libsqlite.so libc++_shared.so libtwrpmtp-ffs.so'.split():assert data('system/lib64/'+name)[:4]==b'\x7fELF'
     profiles=sorted(k.split('/')[-2] for k in e if k.startswith('vendor/aera-network/modules/') and k.endswith('/load-order.txt') and data(k).strip())
-    lines.append('- Wi-Fi 加载清单：'+', '.join(profiles));assert '6.6.118-android15-8-ge10635625ae9-abogki577807702-4k' in profiles
-    if '6.6.118-android15-8-ace6-r2-daily-root-4k' not in profiles:lines.append('- WARN: ace6-r2-daily-root-4k 无匹配的 Wi-Fi 加载清单。')
+    ge='6.6.118-android15-8-ge10635625ae9-abogki577807702-4k';r2='6.6.118-android15-8-ace6-r2-daily-root-4k'
+    lines.append('- Wi-Fi 加载清单：'+', '.join(profiles));assert ge in profiles and r2 in profiles
+    assert data('vendor/aera-network/modules/'+r2+'/load-order.txt')==data('vendor/aera-network/modules/'+ge+'/load-order.txt')
+    lines.append('- R2 beta3 内核 release `'+r2+'` 使用与 ge106 相同的网络模块加载清单（'+str(len(data('vendor/aera-network/modules/'+r2+'/load-order.txt').splitlines()))+' 项）。')
 def partitions():
     f=data('system/etc/recovery.fstab').decode().splitlines();flags=data('system/etc/twrp.flags').decode().splitlines()
     for k in ['/data','/metadata','/vendor_dlkm','/system_dlkm']:
         assert any(x.split()[1:2]==[k] for x in f),k
     assert any(x.split()[1:3]==['/data','f2fs'] and 'fileencryption=' in x and 'keydirectory=/metadata/' in x for x in f)
     for k in ['/boot','/recovery']:assert any(x.split()[:2]==[k,'emmc'] and 'slotselect' in x and 'flashimg=1' in x for x in flags),k
+def wifi():
+    # Scope: package selection and load request order on a mock root.
+    # Real module signature/vermagic checks and hardware probe are untested.
+    r2='6.6.118-android15-8-ace6-r2-daily-root-4k'
+    order=data('vendor/aera-network/modules/'+r2+'/load-order.txt')
+    rows=[x for x in order.splitlines() if x.strip()]
+    assert rows and all(len(x.split(b'|'))==2 and x.split(b'|')[0].endswith(b'.ko') for x in rows)
+    script=data('system/bin/aera-wifi-prepare').decode()
+    lines_to_sub=[('/system/bin/aera-slot-mounts','./slot-mounts.sh'),('/sbin/busybox','./bin/busybox'),('/tmp/','./tmp/'),('/vendor/aera-network/modules','./modules'),('/vendor_dlkm/lib/modules','./vendor_dlkm'),('/system_dlkm/lib/modules','./system_dlkm'),('/sys/module','./sys/module'),('/sys/class/net/wlan0','./sys/class/net/wlan0'),('/sys/bus/platform/drivers/cnss2/b0000000.qcom,cnss-kiwi/fs_ready','./sys/bus/platform/drivers/cnss2/b0000000.qcom,cnss-kiwi/fs_ready'),('/proc/sys/kernel/osrelease','./proc/sys/kernel/osrelease')]
+    for a,b in lines_to_sub:script=script.replace(a,b)
+    script=script.replace('PATH=/system/bin:/sbin','PATH="$PWD/bin:$PATH"')
+    script=script.replace('if [ -x ./bin/busybox ]; then\n                ./bin/busybox insmod "$path" 2>/dev/null\n            else','if [ -x ./bin/busybox ]; then\n                ./bin/busybox insmod "$path" 2>/dev/null\n            elif false; then')
+    assert not re.search(r'(?<![.\w])/(?:vendor|sys|proc|tmp)/',script),'absolute path left after mock rewrite'
+    with tempfile.TemporaryDirectory() as td:
+        d=Path(td)
+        (d/'tmp').mkdir();(d/'sys/module').mkdir(parents=True);(d/'sys/class/net').mkdir(parents=True);(d/'sys/bus/platform/drivers/cnss2/b0000000.qcom,cnss-kiwi').mkdir(parents=True)
+        (d/'sys/bus/platform/drivers/cnss2/b0000000.qcom,cnss-kiwi/fs_ready').write_text('')
+        (d/'proc/sys/kernel').mkdir(parents=True);(d/'proc/sys/kernel/osrelease').write_text(r2+'\n')
+        # Copy every pack's manifest; no .ko in the pack, as in the image.
+        for prof in ('6.6.118-android15-8-ge10635625ae9-abogki577807702-4k',r2):
+            pd=d/'modules'/prof;pd.mkdir(parents=True);(pd/'load-order.txt').write_text(order.decode())
+        (d/'vendor_dlkm').mkdir();(d/'system_dlkm').mkdir();(d/'bin').mkdir()
+        for row in rows:
+            name=row.split(b'|')[0].decode();(d/'vendor_dlkm'/name).write_text('')
+        (d/'bin/busybox').write_text('#!/bin/sh\nprintf "%s\\n" "$*" >> "$PWD/insmod.log"\nexit 0\n');(d/'bin/busybox').chmod(0o755)
+        (d/'slot-mounts.sh').write_text('slot=_b\nmount_firmware(){ return 0; }\nmount_read_only(){ return 0; }\n')
+        mock='setprop(){ printf "%s=%s\\n" "$1" "$2" >> "$PWD/props.log"; }\n'
+        r=sp.run(['bash'],cwd=d,input=mock+script,text=True,timeout=20,capture_output=True)
+        assert r.returncode==0,(r.returncode,r.stderr[-400:])
+        log=(d/'tmp/recovery.log').read_text();props=(d/'props.log').read_text()
+        try:calls=(d/'insmod.log').read_text().splitlines()
+        except FileNotFoundError:calls=[]
+        assert len(calls)==len(rows) and all(x.startswith('insmod ') for x in calls),(len(calls),len(rows),calls[:2])
+        assert 'module pack: ./modules/'+r2 in log,log[-500:]
+        assert 'wrote cnss-kiwi fs_ready' in log and (d/'sys/bus/platform/drivers/cnss2/b0000000.qcom,cnss-kiwi/fs_ready').read_text()=='1\n'
+        assert 'ctl.start=aera-cellular' in props and 'ctl.start=aera-wlan-ready' in props
 def prefs():
     script=data('system/bin/aera-mobile-apn-prepare').decode()
     script=script.replace('PATH=/system/bin:/sbin','PATH=/usr/bin:/bin').replace('/tmp/','./').replace('/system/bin/aera-mobile-apn','probe')
@@ -62,7 +100,9 @@ getprop(){ cat "$1"; }
 check('分区大小、文件清单与逐文件 SHA-256',manifest);check('实际切卡指令、旧钩子移除及网络程序版本',hook)
 for title,names in [('网络','aera-mobile-apn aera-cellular-provider wpa_cli wpa_supplicant'),('OTA / FastbootD / 7za','update_engine_sideload aera-otaripper fastbootd 7za'),('ADB / sideload / recovery','adbd minadbd recovery')]:check('ELF 结构、执行权限与解释器：'+title,lambda:elf(names))
 check('网络启动脚本、服务及运行库',network);check('A/B、FBE、动态模块分区配置',partitions)
-if '--mock' in sys.argv:check('镜像 APN 脚本模拟：默认、双卡、手填、字段缺失',prefs)
+if '--mock' in sys.argv:
+    check('镜像 APN 脚本模拟：默认、双卡、手填、字段缺失',prefs)
+    check('beta3 内核 Wi-Fi 模块加载脚本模拟',wifi)
 lines+=['','## 待实机 / 未覆盖','- 启动与解密、触摸和指纹；Wi-Fi 驱动/关联、蜂窝注册、真实联网、5G、切卡是否重启及中文显示。','- USB 枚举、MTP、ADB、FastbootD、实际 OTA 写入、备份恢复和刷写均未执行。','- 未运行 LVGL 全界面或 AOSP 专用测试。不要仅凭本报告刷写或擦除。']
 text='\n'.join(lines)+'\n';print(text);Path('image.md').write_text(text)
 if failed:sys.exit(str(failed))
