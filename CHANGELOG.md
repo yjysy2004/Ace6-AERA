@@ -1,0 +1,88 @@
+# Changelog
+
+OnePlus Ace 6 (`PLQ110` / `ktm`) AERA Recovery adaptation.
+
+Test 2/3/4/5 的问题与结论见 `docs/Test2-*`、`docs/Test3-说明.md`、`tools/续做指导.md`；本文件从 Test 6 起按镜像版本记录。镜像不存 git。
+
+## Test 6
+
+### R5i — 2026-12-28
+
+- 镜像 SHA-256：`e9ef900ec1f9709c11f14c63ae9d7c4afd6fa3d3dbfe8cd90c6654b79e0ed69b`
+- provider SHA-256：`3b70786130562f9a31d9721302bc60f041e05b5a197191a687cb945bb1ca6cb1`
+- 蜂窝 provider：WDS Start Network 返回 QMI error 14（`CM_UE_RAT_CHANGE`，call reason 3/1014）时自动等待 2 秒重试，最多 3 次；运营商 `Current PLMN` 描述为空时按 MCC/MNC 回退；RAT 模式默认 0x5c，并在 initial/pre-online/post-bind/post-register 设置和回读；新增 network/radio technology/operator 变化日志。
+- 保留 R5h 的 R2 beta3 Wi-Fi load-order；保留 R5e 起的 R5b 主程序 + PIE-safe 切卡 APN 钩子。
+- 自动化：240/240 切卡、主机 54/54、LVGL 界面 55/55、镜像审计 9 项。
+- [Actions 运行](https://github.com/yjysy2004/Ace6-AERA/actions/runs/52227684232)
+- 实机：**尚未验证**。
+
+### R5h — 2026-12-28
+
+- 镜像 SHA-256：`51c64ae5e042385775c9a21c2bc12658a662b876aff6916ed46cdddc7080dbcf`
+- 基于 R5g，新增 `vendor/aera-network/modules/6.6.118-android15-8-ace6-r2-daily-root-4k/load-order.txt`，复用 ge106 的 45 项网络模块清单；适配用户提供的 R2 beta3 AnyKernel3 内核（内核包 SHA `a0167f9b…`，Image SHA `c1959b62…`）。
+- 自动化：240/240 切卡、主机 54/54、LVGL 界面 55/55、镜像审计 9 项（含 beta3 Wi-Fi 加载模拟）。
+- [Actions 运行](https://github.com/yjysy2004/Ace6-AERA/actions/runs/52218401348)
+- 实机反馈：大部分功能正常；卡一连接需重试/切卡、卡二运营商名缺失、5G 易落 4G（原厂/自定义内核均试过）。
+
+### R5g — 2026-12-28
+
+- 镜像 SHA-256：`36a5f09331edaceabe5c61654c9548da695583bfe4a6224ab7a04d677e2f0503`
+- R5f 行为 + 云端重编 provider（R5e 的 UTF-16 运营商解码）+ 全套主机/UI 回归；修复中文词库 60 处检查和多个过时 UI 断言（仅源码/测试，未编入预装 UI 主程序）。
+- 自动化：主机 54/54、界面 55/55、镜像审计 8 PASS + 1 个预期警告（beta3 清单缺失）。
+- [Actions 运行](https://github.com/yjysy2004/Ace6-AERA/actions/runs/52202756000)
+- 实机：未单独确认。
+
+### R5f — 2026-12-28
+
+- 镜像 SHA-256：`c2277d51cacf93226eb3a7ce8f92832be3293993831ceac703a8aa3c7051bc7b`
+- 基于 R5e，加入 PIE-safe 切卡自动 APN 钩子（调用点 0x93bbc0，代码洞 0xc26820，随机加载基址 240 项测试）。首次使用 GitHub Actions 重打包。
+- [首次 Actions 运行](https://github.com/yjysy2004/Ace6-AERA/actions/runs/52193186467)
+- 实机：未单独确认。
+
+### R5e — 2026-12-28
+
+- 镜像 SHA-256：`a3231f820a12b09236ebdb8edb64b04265eb4567f0c462c859f62f51821ceadd`
+- 回退到 R5b 主程序（移除 R5c 的切卡/运营商钩子）；provider 内做运营商 UTF-16LE 解码；RAT 默认关闭；补充 `libc++_shared.so`。
+- 该镜像作为私有 Release `ktm-base-r5e` 的 `R5e.img`，供 GitHub 工作流重打包。
+- 本地审计通过；实机未单独确认。
+
+### R5d — 2026-12-27（失败，勿用）
+
+- 镜像 SHA-256：`6a74c6228630782b5d26426801a808ee185274bd854c815c4f12e19129e7843f`
+- R5c + provider 设置 RAT 0x7f（5G 试验）。用户实测仍乱码、网络有问题、点卡二热重启；由 R5c 主程序钩子的 PIE 地址问题导致，R5e 撤掉钩子。
+
+### R5c — 2026-12-27（勿用）
+
+- 镜像 SHA-256：`fe6fda4c7003e0e165c56861eb346d2453707c1a9f0d9f61eaa8e0c3f247ca17`
+- R5b + 主程序切卡 APN 钩子 + 运营商名钩子。未实机；钩子有 PIE 绝对地址错误，R5f 重做。
+
+### R5b — 2026-12-27
+
+- 镜像 SHA-256：`4cd3e59dccd34e0c31467533a8d2c7311763fb5bed9becb2e0bc4c22beddf85e`
+- 修复 R5 的自动 APN：`sim_id=-1` 时仍能按显示名/运营商/首选 XML 推断，填充 `sys.aera.mobile.auto.apn*` 和空的 `mobile_apn`。
+- 用户实机确认：自动 APN 正常。
+
+### R5 — 2026-12-27
+
+- 镜像 SHA-256：`b0875ce56bf65f806a3024944a0839ac142aa3d504e827b923b0cb3819977c27`
+- 自动 APN 候选，读取 telephony DB；早期 `sim_id=-1` 导致属性全空。
+
+### R4 — 2026-12-27
+
+- 镜像 SHA-256：`47b4919e64988085425a19fcf0788de1d4b2707d0799742cf4bb9bdb30568ff5`
+- R3 + 简中补全（R3 的默认中文已由用户确认）。
+
+### R3 — 2026-12-27
+
+- 镜像 SHA-256：`251906438f639039fc39059a6f07e61a543502178daff0652d64ba730fe08198`
+- R2 + TFLite 去重。
+
+### R2 — 2026-12-27
+
+- 镜像 SHA-256：`95cc955980075ed22286ac9139a3a6f7e4234de36ad328f21940e96afb7684c5`
+- 修复设备字段覆盖；修正初始挂载、音频和 Wi-Fi 的槽位/就绪等待。
+
+### R6 — 2026-12-28（暂停）
+
+- 镜像 SHA-256：`57547d4cb2440408e61958fb7224ba3791e055ad639145ddc03ba308bb1b7662`
+- 不切功能的精简试验；未实机，用户已不再追求 10 MB 余量；不建议使用。
