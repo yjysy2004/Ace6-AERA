@@ -61,4 +61,26 @@ inline std::string DecodeOperator(const uint8_t *data,size_t length) {
   while(!out.empty()&&(out.back()==' '||out.back()=='\0'))out.pop_back();
   return out;
 }
+// QMI NAS 0x24 TLV 0x12 normally carries MCC/MNC followed by an optional
+// description. Some subscriptions return an empty description; use the
+// current PLMN to keep the UI's operator line meaningful.
+inline const char *OperatorNameFromPlmn(uint16_t mcc,uint16_t mnc) {
+  if(mcc!=460)return nullptr;
+  switch(mnc) {
+    case 0: case 2: case 4: case 7: case 8: return "中国移动";
+    case 1: case 6: case 9: return "中国联通";
+    case 3: case 5: case 11: return "中国电信";
+    case 15: case 17: return "中国广电";
+    default: return nullptr;
+  }
+}
+inline std::string ResolveOperatorName(uint16_t mcc,uint16_t mnc,
+                                       const uint8_t *description,size_t length) {
+  std::string name=description&&length?DecodeOperator(description,length):std::string();
+  if(name.empty()) {
+    const char *fallback=OperatorNameFromPlmn(mcc,mnc);
+    if(fallback)name=fallback;
+  }
+  return name;
+}
 } // namespace aera::mobile

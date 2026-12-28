@@ -4,7 +4,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from r5f.image import parse,ramdisk,sha
 from switch import CALL,CAVE,CODE,BRANCH,ORIGINAL
 if not __debug__:raise RuntimeError('assertions required')
-img=Path(sys.argv[1]).read_bytes();e=parse(ramdisk(img));failed=[];lines=['## R5h 镜像检查','',f'SHA-256 `{sha(img)}` · {len(e)} 个条目。文件和配置检查不代表硬件已通过。','']
+img=Path(sys.argv[1]).read_bytes();e=parse(ramdisk(img));failed=[];lines=['## R5i 镜像检查','',f'SHA-256 `{sha(img)}` · {len(e)} 个条目。文件和配置检查不代表硬件已通过。','']
 def data(k):return e[k][1]
 def check(label,func):
     try:func();lines.append('- PASS '+label)
@@ -21,6 +21,9 @@ def hook():
     assert sha(data('system/bin/aera-mobile-apn'))=='730c23e7027514f0ae5d158a7ba501f016ad903ec750c02dd17ad27406396c1a'
     provider=data('system/bin/aera-cellular-provider')
     assert provider==Path('provider-out/provider').read_bytes() and sha(provider)!='847403b1b72ea87efa961ba338e5f7bc111440d8ca9730d3ba70d3a0ce65196a'
+    assert b'data call interrupted (%s); retrying' in provider
+    assert b'RAT mode readback 0x%x (%s)' in provider
+    assert b'operator name unavailable (MCC %u MNC %u)' in provider
     lines.append('- provider SHA-256 `'+sha(provider)+'`；使用本次 NDK 编译结果。UI 主程序仍来自 R5e 加切卡补丁。')
 def elf(names):
     for name in names.split():

@@ -243,6 +243,8 @@ struct Session {
   std::mutex network_mutex;
   std::string network_error;
   uint32_t handle=0;
+  std::string last_operator,last_rat;
+  bool operator_missing_logged=false;
   std::map<unsigned,std::string> SimIdentities(QmiClient &uim) {
     std::map<unsigned,std::string> out;
     for(const auto &entry:ParseSimIdentifiers(Field(uim.Call(0x47,{},5,&cancel),0x10)))
@@ -499,8 +501,32 @@ struct Session {
     status["registered"]=registered;status["technology"]=registered?rat:"";
     status["signal_valid"]=valid;status["signal_dbm"]=valid?dbm:0;status["bars"]=bars;
     const auto &operator_info=Field(serving,0x12);
-    if(operator_info.size()>=5&&operator_info[4]<=operator_info.size()-5)
-      status["operator"]=DecodeOperator(operator_info.data()+5,operator_info[4]);
+    std::string operator_name;
+    uint16_t mcc=0,mnc=0;
+    if(operator_info.size()>=4) {
+      mcc=U16(operator_info.data());mnc=U16(operator_info.data()+2);
+      const bool description=operator_info.size()>=5&&operator_info[4]<=operator_info.size()-5;
+      operator_name=ResolveOperatorName(mcc,mnc,description?operator_info.data()+5:nullptr,
+                                        description?operator_info[4]:0);
+    }
+    status["operator"]=operator_name;
+    if(!operator_name.empty()) {
+      operator_missing_logged=false;
+    } else if(!operator_missing_logged) {
+      if(operator_info.size()<4)fprintf(stderr,"mobile: operator PLMN unavailable\n");
+      else fprintf(stderr,"mobile: operator name unavailable (MCC %u MNC %u)\n",mcc,mnc);
+      operator_missing_logged=true;
+    }
+    if(operator_name!=last_operator) {
+      if(!operator_name.empty())
+        fprintf(stderr,"mobile: network %s%s%s (MCC %u MNC %u)\n",
+                operator_name.c_str(),rat.empty()?"":" / ",rat.c_str(),mcc,mnc);
+      last_operator=operator_name;
+    }
+    if(rat!=last_rat) {
+      fprintf(stderr,"mobile: radio technology %s\n",rat.empty()?"unavailable":rat.c_str());
+      last_rat=rat;
+    }
     SaveLocked();
   }
   void BindSubscription(int subscription) {
@@ -565,9 +591,11 @@ struct Session {
     // Preference, and the Odin bring-up notes show that setting a mode after
     // DMS ONLINE can be accepted without taking effect. Request the RAT mode
     // before DMS ONLINE, then re-assert it after the SIM bind as a fallback.
-    // Default off: R5e is the stable baseline. Set AERA/mobile-rat (or
-    // sys.aera.mobile.rat) to 0x7f/0x5c/0x50 to request a 5G-capable mask.
-    uint16_t rat_mode=0x0000;
+    // Default 0x5c = GSM/UMTS/LTE/NR5G (no CDMA/EVDO/TD-SCDMA). A modem that
+    // starts with an LTE-only or CDMA-heavy selection makes data calls fail
+    // with CM_UE_RAT_CHANGE when it reselects. Override with AERA/mobile-rat
+    // (0 disables) or sys.aera.mobile.rat.
+    uint16_t rat_mode=0x005c;
     std::string rat_override=Read("/data/media/0/AERA/mobile-rat",32);
     if(rat_override.empty()) {
       char value[PROPERTY_VALUE_MAX]{};
@@ -591,7 +619,19 @@ struct Session {
         fprintf(stderr,"mobile: RAT mode preference 0x%x failed (%s): %s\n",rat_mode,when,error.what());
       }
     };
+    auto read_rat_mode=[&](const char *when) {
+      try {
+        const auto info=nas->Call(0x34,{},8,&cancel);
+        const auto &mode=Field(info,0x11);
+        if(mode.size()==2)fprintf(stderr,"mobile: RAT mode readback 0x%x (%s)\n",U16(mode.data()),when);
+        else fprintf(stderr,"mobile: RAT mode readback missing (%s)\n",when);
+      } catch(const std::exception &error) {
+        fprintf(stderr,"mobile: RAT mode readback failed (%s): %s\n",when,error.what());
+      }
+    };
+    read_rat_mode("initial");
     request_rat_mode("pre-online");
+    read_rat_mode("after-pre-online");
     Bytes online;Tlv(online,1,{0});dms.Call(0x2e,online,12,&cancel);
     wds=std::make_unique<QmiClient>(Find(endpoints,1,nase.node));
     if(subscription)BindSubscription(subscription);
@@ -607,6 +647,7 @@ struct Session {
     // UIM application we just activated. Bind both clients explicitly.
     if(!subscription)BindSubscription(selected_subscription);
     request_rat_mode("post-bind");
+    read_rat_mode("after-post-bind");
     {std::lock_guard<std::mutex> lock(state_mutex);
       status["active_subscription"]=selected_subscription;SaveLocked();}
     Phase("registering","Waiting for mobile network registration");
@@ -624,6 +665,11 @@ struct Session {
       if(!attached)Delay(750);
     }
     if(!attached)throw std::runtime_error("SIM is not registered for data. Check PIN, coverage and SIM selection");
+    // Re-assert after registration as well: some modems accept a mode request
+    // before ONLINE but reset it while attaching. This also gives diagnostics
+    // a readback at the point where the data call is about to start.
+    request_rat_mode("post-register");
+    read_rat_mode("after-post-register");
     const auto endpoint=Ipa({3,0,0,0,0,0}),pipes=Ipa({0x10,0,0,0,0,0});
     dpm=std::make_unique<QmiClient>(Find(endpoints,47,nase.node));
     Bytes hardware{1};Append(hardware,Words({4,endpoint[1],pipes[1],pipes[2]}));Bytes request;
@@ -655,7 +701,20 @@ struct Session {
     {std::lock_guard<std::mutex> lock(state_mutex);status["effective_apn"]=effective_apn;}
     Phase("connecting","Establishing the data connection");
     Bytes start;Tlv(start,0x14,Bytes(effective_apn.begin(),effective_apn.end()));Tlv(start,0x19,{4});
-    auto reply=wds->Call(0x20,start,45,&cancel);const auto &value=Field(reply,1);
+    Values reply;
+    for(int attempt=0;;++attempt) {
+      try { reply=wds->Call(0x20,start,45,&cancel); break; }
+      catch(const QmiError &error) {
+        // Verbose call reason 3/1014 is CM_UE_RAT_CHANGE: the modem changed
+        // radio technology while bringing up the call. Let it settle and
+        // dial again without requiring a manual toggle or SIM switch.
+        if(error.code!=14||attempt>=2)throw;
+        fprintf(stderr,"mobile: data call interrupted (%s); retrying (%d/2)\n",
+                error.what(),attempt+1);
+        Delay(2000);
+      }
+    }
+    const auto &value=Field(reply,1);
     if(value.size()!=4)throw std::runtime_error("The modem returned no data session handle");handle=U32(value.data());
     Bytes settings_request;Tlv(settings_request,0x10,Words({0x2310}));const auto settings=wds->Call(0x2d,settings_request,12,&cancel);
     std::string address=Address(settings,0x1e),gateway=Address(settings,0x20),netmask=Address(settings,0x21);
@@ -728,7 +787,7 @@ void Worker(std::string apn,int subscription) {
     Session session;
     try{session.Connect(apn,subscription);}catch(const std::exception &e){if(!cancel.load())failure=e.what();}
     was_connected|=session.established;
-    if(session.established)retry_seconds=5;
+    if(session.established){retry_seconds=5;failure.clear();}
     Phase("stopping","Disconnecting mobile data");
     try{session.Stop();}catch(const std::exception &e){
       // Keep both the RAM services and the shared lease alive until the modem
