@@ -54,3 +54,33 @@ mka adbd recoveryimage
 - dodge 设备树（结构参考）：<https://github.com/AERA-Recovery/android_device_oneplus_dodge-AERA/tree/aera-16.0>
 - macan 设备树（OnePlus Ace 6T，SM8750 家族参考）：<https://github.com/AERA-Recovery/android_device_oneplus_macan-AERA>
 - 本仓库设备树：`device/oneplus/ktm`；本文档对应公开正式版 `v1.0.0`。
+
+## 怎么让 Ace 6 出现在 AERA 官网设备列表
+
+`aera-recovery.com/downloads` 当前列出的 11 个设备都标注 “Maintained by AERA Project”，官网分发的是 **AERA ZIP**（当前构建加最多 4 个历史 ZIP），安装时再从中取出 `recovery.img`。我们公开的 `v1.0.0` 是 100 MiB 的 raw `recovery.img`（R5e 底包重打包），不是官网的 ZIP 发布物。
+
+AERA 官网的维护者门户 `/portal/login` 没有公开注册；页面写明 **“Maintainer accounts are created by project administrators.”** 官网社区页/FAQ 给出的入口是：
+
+- **Device Requests topic**：Telegram 社群 <https://t.me/aera_recovery_project> 里的 Device Requests 主题；官网明确说设备 bring-up/移植请求发这里，不要发邮件。
+- 官网社区页也写明：愿意自己开发、测试或维护移植的人非常欢迎；一般合作/问题可联系 `support@aera-recovery.com`，但设备请求优先 Telegram。
+- 开发者 wiki：<https://aera-recovery.com/wiki>；源码：<https://github.com/AERA-Recovery>。
+
+建议的申请顺序：
+
+1. 在 Telegram 的 Device Requests topic 里说明你愿意提供并维护 **OnePlus Ace 6（PLQ110 / ktm / project 24851）**，附公开仓库、设备树位置、当前 v1.0.0 和已知问题；直接说明目前是重打包镜像、还没有完整 AERA 源码树构建，询问官方上架/维护者加入流程。
+2. 与管理员确认需要补齐的内容：通常是 AERA manifest 全源码构建出的 ZIP、设备树归属/仓库、稳定版/夜间版说明和测试反馈。官网要求 ZIP 必须使用真实构建产物、真实时间戳/大小/SHA-256，并诚实写明已知限制。
+3. 维护者账号由项目管理员创建；开通后登录 Maintainer portal，管理设备、发布构建和社区说明。不是点官网按钮就能自助添加。
+4. 在官网真正接收前，不要宣称“官方支持”；AERA 开发者 wiki 明确说：**公开仓库不等于官方设备支持**。我们的公开仓库与 v1.0.0 目前仍是社区/个人维护版本。
+
+可直接在 Device Requests topic 使用的英文消息模板：
+
+```text
+Hello AERA team, I would like to offer an OnePlus Ace 6 (PLQ110 / ktm, project 24851) port for the device list.
+Public repo: https://github.com/yjysy2004/Ace6-AERA
+v1.0.0: https://github.com/yjysy2004/Ace6-AERA/releases/tag/v1.0.0
+Device tree: device_oneplus_ktm / device/oneplus/ktm (same structure as dodge).
+Current status: raw 100 MiB recovery.img repacked from the prebuilt R5e base; not yet a full AERA manifest build.
+Known issues: mobile data frequently drops back to 4G; the displayed operator name may not match the actual SIM.
+I can test and maintain the port. Could you advise on official listing / maintainer onboarding and whether an AERA-source-build ZIP is required?
+```
+
