@@ -289,4 +289,5 @@ grep -E 'mobile: (data call interrupted|retry|RAT mode readback|RAT mode prefere
 - 工具说明：`tools/r5f/README.md`
 - libqmi 参考：`data/qmi-service-nas.json`（NAS 0x24/0x33/0x34）、`data/qmi-service-wds.json`（WDS 0x20/0x22/0x2D）；`QMI_WDS_VERBOSE_CALL_END_REASON_CM_UE_RAT_CHANGE` = 1014。
 - AERA LVGL 测试固定提交：`AERA-Recovery/android_external_lvgl` `626794146201c14eb70e030ae188fcaa6c7d376f`。
+- 并回 AERA 上游的设备树/清单路径：`docs/AERA-upstream-接入说明.md`。
 - 应用/平台升级时，先对照 `aera-core` 和 `device/oneplus/ktm` 的真实 diff 再改；不要只信旧说明或旧地址。

@@ -112,6 +112,7 @@ deleted; the workflow keeps its historical `ktm-r5f.yml` file name. It repacks t
 `build-recovery.yml` still requires a self-hosted runner with `/srv/aera/android16`.
 
 - Maintenance log (changes, process, pitfalls, rollback): [docs/Test6-维护记录.md](docs/Test6-维护记录.md)
+- AERA upstream integration notes: [docs/AERA-upstream-接入说明.md](docs/AERA-upstream-接入说明.md)
 - Version history: [CHANGELOG.md](CHANGELOG.md)
 - Workflow: [.github/workflows/ktm-r5f.yml](.github/workflows/ktm-r5f.yml)
 - Base release: `ktm-base-r5e` → `R5e.img`
