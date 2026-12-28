@@ -2,9 +2,11 @@
 
 最后更新：2026-12-28（Asia/Shanghai）。适用分支：`main`（Test 6 构建与回归工具；原 `r5f` 分支已合并并删除）。仓库已公开。
 
+2026-12-28 的架构整理分支（`arch-cleanup`）把 provider、APN 助手、网络脚本和 Wi-Fi 加载清单全部收回源码，改成“固定底包 + 源码覆盖层 + 单一 recovery shim + 一份清单”；本轮不发布新镜像、不改 v1.0.0。
+
 当前正式版：**v1.0.0 / Test 6 R5i**（2026-12-28 首个正式版；不再做实际功能改动）。已知实机基线：**Test 6 R5b**（自动 APN 已确认）、**Test 6 R5h**（用户反馈：原厂及自定义内核均试过，大部分功能正常，蜂窝仍有三项问题，见下）。
 
-> 本文是维护入口。`recovery.img` 不进 git（100 MiB）；当前底包是 Release `ktm-base-r5e` 的 `R5e.img`，回归产物由 GitHub Actions 上传，默认保留 5 天。此前 `r5f` 分支已合并进 `main` 并删除，`ktm-r5f.yml` 只是历史文件名。
+> 本文是维护入口。`recovery.img` 不进 git（100 MiB）；当前底包是 Release `ktm-base-r5e` 的 `R5e.img`，回归产物由 GitHub Actions 上传，默认保留 5 天。此前 `r5f` 分支已合并进 `main` 并删除，`ktm-image.yml` 只是历史文件名。
 
 ## 1. 范围与当前状态
 
@@ -29,7 +31,7 @@
 
 ## 2. 版本时间线
 
-每个版本的完整说明在构建环境的 `阶段05/Test6-*/说明.md`；镜像本身不在 git。下表只列 Test 6 R 系列；更早的 Test 2/Test 3 见 `docs/Test2-*`、`docs/Test3-说明.md` 和 `tools/续做指导.md`。
+每个版本的完整说明在构建环境的 `阶段05/Test6-*/说明.md`；镜像本身不在 git。下表只列 Test 6 R 系列；更早的 Test 2/Test 3 见 `docs/Test2-*`、`docs/Test3-说明.md` 和 `archive/tools/续做指导.md`。
 
 | 版本 | 镜像 SHA-256（前 12 位） | 主要改动 | 自动化 | 实机状态 |
 | --- | --- | --- | --- | --- |
@@ -67,67 +69,76 @@
 ## 3. 仓库结构与构建/回归链路
 
 ```text
-.github/workflows/ktm-r5f.yml       Test 6 重打包 + 回归（GitHub 标准运行器）
-.github/workflows/build-recovery.yml 完整 AOSP 编译（自托管，当前无 runner）
-tools/r5f/
-  build.py                          从 R5e 底包生成新镜像、更新标签/清单/AVB
-  switch.py                         R5f 的 PIE-safe 切卡 APN 补丁（240 项测试）
-  provider.sh                       用 Android NDK 重编 aera-cellular-provider
-  test_switch.py                    ARM64 切卡钩子模拟测试
-  checks/host.py                    主机逻辑测试（54 项）
-  checks/ui.py                      LVGL 模拟界面测试（55 项）
-  checks/audit.py                   成品镜像审计 + APN/Wi-Fi 脚本模拟
-  checks/operator.cpp              运营商解码/PLMN 回退单测
-  checks/verify_provider.py         provider 架构、依赖检查
-  r5f/image.py, r5f/avbtool.py      CPIO/LZ4/AVB 工具
-device/oneplus/ktm/mobile_data/
-  daemon.cpp                       蜂窝 provider（QMI、APN、RAT、重试）
-  operator_name.hpp                UTF-16LE 解码、MCC/MNC 回退
-aera-core/aeraui/                  UI 源码与测试源（当前镜像未重新编译 UI 主程序）
+tools/ktm/image-manifest.json     唯一清单：固定底包、源码覆盖层、标签、AVB、shim
+tools/ktm/build-native.sh         编译 provider + APN 助手到 build/native/
+tools/ktm/build.py                按清单把 R5e 底包 + 覆盖层打成 100 MiB 镜像
+tools/ktm/sim_apn_shim.py         唯一的 recovery 二进制切卡 shim
+tools/ktm/test_sim_apn_shim.py    shim 的 240 项随机基址模拟测试
+tools/ktm/image.py, avbtool.py    CPIO/LZ4/AVB 工具
+tools/ktm/checks/                 host/ui/audit/operator/apn_cases/verify_provider
+tools/ktm/ndk/                    固定 jsoncpp、tinyxml2、cutils shim 源码
+device/oneplus/ktm/mobile_data/   daemon.cpp、aera_mobile_apn.c、operator_name.hpp 等
+device/oneplus/ktm/recovery/root/ system/bin 网络脚本 + vendor/.../load-order.txt
+aera-core/                        AERA core 源码快照（当前未编入预置 UI 主程序）
+archive/tools/                    历史 Test2/Test3 构建/验证脚本和工作目录
+docs/                             维护记录、正式版说明、AERA 上游接入说明
 ```
 
-### 3.1 工作流
+### 3.1 镜像架构边界
 
-`.github/workflows/ktm-r5f.yml` 当前名为 `Ace6 R5i regression + image`，在 `main` 分支上由 push（路径涉及 `aera-core/**`、`device/oneplus/ktm/mobile_data/**`、`tools/r5f/**`、工作流本身）或手动触发：
+这是**固定底包 + 源码覆盖层**，不是全源码构建：
 
-1. **host**：安装 `libjsoncpp-dev`、`libtinyxml2-dev`、`libssl-dev`、`zlib1g-dev`，运行 `checks/host.py`（54 项）。
-2. **ui**：检出 AERA 自己的 LVGL（固定 commit `626794146201c14eb70e030ae188fcaa6c7d376f`），安装 EGL/GLES、freetype、png/jpeg、jsoncpp、tinyxml2、openssl、zlib、ccache，运行 `checks/ui.py`（55 个 `ui_check` 场景 + 解锁触控）。
-3. **image**：`needs: [host, ui]`；从缓存或 Release `ktm-base-r5e` 取 `R5e.img` 并校验 SHA；`provider.sh` 编译 provider、`verify_provider.py` 检查、`test_switch.py` 跑 240 项；`build.py` 生成 100 MiB 镜像；`audit.py … --mock` 审计；最后只在 host 和 ui 都成功时上传 `Ace6-R5i-<sha>`。
+1. **固定底包**：Release `ktm-base-r5e` 的 `R5e.img`（SHA `a3231f82…`）。包含预置的 AERA UI 主程序、系统库和系统配置；本轮不能重建它。底包信息只写在 `tools/ktm/image-manifest.json`。
+2. **源码覆盖层**：`aera-cellular-provider` 和 `aera-mobile-apn` 由 `build-native.sh` 从 `device/oneplus/ktm/mobile_data/` 编译；`aera-mobile-apn-prepare`、`aera-wifi-prepare`、`aera-cellular-launch`、`aera-slot-mounts`、`aera-wlan-wait` 和 ge106/uwu/R2 的 `load-order.txt` 放在 `device/oneplus/ktm/recovery/root/` 对应路径。`build.py` 按清单覆盖进镜像，`audit.py` 逐文件验证镜像内容 == 仓库源码或本次构建产物。
+3. **唯一二进制 shim**：`system/bin/recovery` 来自固定底包，由 `tools/ktm/sim_apn_shim.py` 在 `0x93bbc0` 调用点打补丁，用于切卡时选择目标卡的自动 APN。主程序源码和 AERA UI 二进制不能在无全源码构建时重建；这是当前唯一保留的二进制补丁。
+4. **标签/AVB/指纹/输出文件名**：全部来自 `tools/ktm/image-manifest.json`；`build.py`、`audit.py`、workflow 不再各自保存版本或底包 SHA。
+5. **未变的部分**：AERA UI 源码（含后来的中文词库/UI 测试修复）没有被编入本镜像的 `system/bin/recovery`；要彻底消除这处源码与镜像的差异，仍需完整 AERA manifest 构建（`build-recovery.yml`，自托管 runner）。
+
+本地/云端构建结果目前命名为 `Test6-R5i-arch` / `v1.0.0-arch`，是架构整理验证版，不是新的公开 Release；公开 v1.0.0 镜像保持原样。`arch-cleanup` 分支的云端验证：[run 52275417268](https://github.com/yjysy2004/Ace6-AERA/actions/runs/52275417268)，host 54/54、UI 55/55、镜像审计 10 项、shim 240/240，产物 SHA `f3d1980e9956a6e6a321d8c70affe32ba369508e7915fa51a02d802bc6af4ccd`。
+
+### 3.2 工作流
+
+`.github/workflows/ktm-image.yml` 名为 `Ace6 KTM image + regression`，在 `main` 上由 push（路径涉及 `tools/ktm/**`、`device/oneplus/ktm/**`、`aera-core/**`、工作流本身）或手动触发：
+
+1. **host**：安装 `libjsoncpp-dev`、`libtinyxml2-dev`、`libssl-dev`、`zlib1g-dev`，运行 `tools/ktm/checks/host.py`（54 项）。
+2. **ui**：检出 AERA 自己的 LVGL（固定 commit `626794146201c14eb70e030ae188fcaa6c7d376f`），安装 EGL/GLES、freetype、png/jpeg、jsoncpp、tinyxml2、openssl、zlib、ccache，运行 `tools/ktm/checks/ui.py`（55 个 `ui_check` 场景 + 解锁触控）。
+3. **image**：`needs: [host, ui]`；从 `tools/ktm/image-manifest.json` 读取底包 release/asset/SHA；用缓存或 `gh release download ktm-base-r5e` 取底包；`test_sim_apn_shim.py` 跑 240 项；`build-native.sh` 编译 provider + APN 助手；`verify_provider.py` 检查；`build.py` 按清单覆盖并生成 100 MiB 镜像；`audit.py … --mock` 审计覆盖层、shim、脚本和清单；最后只在 host 和 ui 都成功时上传 `Ace6-KTM-<sha>`。
 
 缓存：
 
-- 底包：`actions/cache` 键 `ktm-r5e-a3231f82…`，缓存路径 `inputs/R5e.img`（约 84 MiB）；miss 时 `gh release download ktm-base-r5e -p R5e.img`。
+- 底包：`actions/cache` 键 `ktm-base-<base_sha>`，缓存路径 `inputs/R5e.img`（约 84 MiB）；miss 时从 manifest 的 release 下载。
 - pip：`actions/setup-python` 的 pip cache。
-- UI：ccache 保存在 `.ccache-ui`，key 依赖 LVGL commit、`aera-core/aeraui/**` 和 `checks/ui.py`。
-- GitHub Actions 的 10 GB 缓存只适合这些小包；完整 AOSP 树不能靠它。
+- UI：ccache 保存在 `.ccache-ui`，key 依赖 LVGL commit、`aera-core/aeraui/**` 和 `tools/ktm/checks/ui.py`。
+- Actions 的 10 GB 缓存只适合这些小包；完整 AOSP 树不能靠它。
 
-### 3.2 本地构建与验证
+### 3.3 本地构建与验证
 
-在构建环境的 `阶段05/Test6-R5i` 目录：
+在仓库根目录：
 
 ```bash
 export NDK_ROOT=/opt/android-ndk-r30
-export RESOURCE_DIR="$NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/lib/clang/21"
-CC=clang CXX=clang++ bash tools/r5f/provider.sh
-g++ -std=c++17 -I tools/r5f/checks -o /tmp/optest tools/r5f/checks/operator.cpp && /tmp/optest
-python3 -B tools/r5f/test_switch.py
-python3 -B tools/r5f/build.py ../Test6-R5e/recovery.img local
-python3 -B tools/r5f/checks/audit.py local/recovery.img --mock
+# 可选：export RESOURCE_DIR="$NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/lib/clang/21"
+# 可选：CC=clang CXX=clang++（NDK bin 不在本地时）
+bash tools/ktm/build-native.sh
+g++ -std=c++17 -I tools/ktm/checks -o /tmp/optest tools/ktm/checks/operator.cpp && /tmp/optest
+python3 -B tools/ktm/test_sim_apn_shim.py
+python3 -B tools/ktm/build.py /path/to/R5e.img build/image
+python3 -B tools/ktm/checks/audit.py build/image/recovery.img --mock
 ```
 
 说明：
 
-- `build.py` 的 cwd 必须是仓库/工作目录根（它读取 `provider-out/provider`），输出目录不能已存在（用 `xb` 创建）。
-- 本地 NDK/clang 环境与 GitHub runner 可能不同，**provider 哈希可能不同**（R5i 本地是 `3c7c815c…`，云端是 `3b707861…`）。功能以源码为准，交付以云端 `SHA256SUMS` 为准。
-- 底包哈希固定在 `build.py` 和 workflow：`a3231f820a12b09236ebdb8edb64b04265eb4567f0c462c859f62f51821ceadd`（R5e）。换底包必须同时更新两处、缓存键和 SHA 校验。
-- 镜像为 100 MiB，LZ4 legacy，header v4，无内核；AVB 使用 NONE 测试算法和内置测试密钥；R5i 余量约 3,461,120 字节。不要为了“腾空间”删 OTA/FastbootD/7za/网络/触摸/Root。
-- 完整 AOSP 构建仍按根 README 使用 `scripts/sync-aosp.sh` 和 `scripts/build-recovery.sh`，目标 `twrp_ktm-eng`；与 `ktm-r5f.yml` 的“重打包”不是同一件事。
+- `build.py` 的 cwd 必须是仓库根；它从 `tools/ktm/image-manifest.json` 读取底包、覆盖层、标签和 AVB 信息；输出目录必须不存在（`xb` 创建）。
+- `build-native.sh` 自动找 NDK resource-dir；没有 NDK `bin/clang` 时回退到宿主 `clang`/`clang++` 配 NDK sysroot。本地与 GitHub runner 的 provider/APN 助手二进制哈希可能不同；以云端 `SHA256SUMS` 为准。
+- 底包 SHA/release/asset 只在 `tools/ktm/image-manifest.json`；换底包只需改这一处，缓存 key 自动跟随新 SHA。
+- 镜像为 100 MiB，LZ4 legacy，header v4，无内核；AVB NONE 测试算法；R5e 底包不改。不要为了腾空间删 OTA/FastbootD/7za/网络/触摸/Root。
+- 完整 AOSP 构建仍按根 README 使用 `scripts/sync-aosp.sh` 和 `scripts/build-recovery.sh`，目标 `twrp_ktm-eng`；与 `ktm-image.yml` 的固定底包重打包不是同一件事。
 
 ## 4. 关键实现与为何这样改
 
 ### 4.1 自动 APN（R5 / R5b）
 
-- 程序：`system/bin/aera-mobile-apn`（源码 `aera_mobile_apn.c`），启动脚本 `aera-mobile-apn-prepare`。
+- 程序：`system/bin/aera-mobile-apn`（源码 `device/oneplus/ktm/mobile_data/aera_mobile_apn.c`，由 `build-native.sh` 编译），启动脚本 `aera-mobile-apn-prepare`（源码位于 `device/oneplus/ktm/recovery/root/system/bin/`）。
 - 读 `telephony.db` 的 `siminfo`：`_id, sim_id, mcc, mnc, carrier_name, display_name`；读 `settings_global.xml` 的 `multi_sim_data_call`；读 `preferred-full-apn.xml` 的 `name="apn<id>"` 作为最后回退。
 - **R5 的坑**：开机早期 `sim_id=-1`，旧查询 `WHERE sim_id>=0` 取不到行，属性全空。R5b 改为读全部行，按 `display_name` 后缀（“1”/“2”）、运营商名/MCC-MNC、首选 XML 推断槽位，并优先用活跃行（`sim_id>=0`）覆盖。
 - 写入 `sys.aera.mobile.auto.apn0/1/2`；`aera-mobile-apn-prepare` 在 AERA 恢复偏好前，把当前选中卡（`mobile_subscription`）的 APN 填进 `/data/media/0/AERA/preferences.conf` 的 `mobile_apn`（仅当为空），这样界面能看到预设并让连接可用。
@@ -136,15 +147,15 @@ python3 -B tools/r5f/checks/audit.py local/recovery.img --mock
 ### 4.2 切卡 APN（R5c 的教训 → R5f）
 
 - R5c 在主程序 `RecoverySwitchMobileSim` 入口（`0x89d408`）和 `RecoveryMobileStatus`（`0x89bae0`）放了钩子。它在代码洞里用了**写死的 APN 属性字符串绝对地址**；主程序是 PIE，运行时基址变化后访问无效地址，是 R5c/R5d 热重启的高度可疑原因（用户点卡二即异常退出）。R5e 先把两个主程序钩子全部撤掉。
-- R5f 改为**UI 调用点**（`0x93bbc0`，参数 `x0=state+0xb0`、`w1=目标卡`、`x2=state+0xc8`），代码洞 `0xc26820`，用 `ADR` 取洞内属性键，相对调用 `property_get`（PLT `0xc24880`）和原函数（`0x89d408`）；不写死运行时地址。只在原函数接受切卡后，才把新 APN 写回界面状态。
+- R5f 改为**UI 调用点**（现行实现见 `tools/ktm/sim_apn_shim.py`）（`0x93bbc0`，参数 `x0=state+0xb0`、`w1=目标卡`、`x2=state+0xc8`），代码洞 `0xc26820`，用 `ADR` 取洞内属性键，相对调用 `property_get`（PLT `0xc24880`）和原函数（`0x89d408`）；不写死运行时地址。只在原函数接受切卡后，才把新 APN 写回界面状态。
 - 逻辑：目标卡 1/2；当前 APN 为空或是旧自动 APN 时才切换到目标卡的自动属性；手填 APN（不等于旧自动值）、缺少属性、长度超过 22 字节时保持原样。属性键是 `sys.aera.mobile.auto.apn0/1/2`，短字符串格式为“首字节 2×长度 + UTF-16LE 内容”。
-- 测试 `tools/r5f/test_switch.py`：用 Keystone 汇编、Unicorn 模拟，随机选择 16 个非零加载基址，覆盖 15 类用例（默认卡、双卡切换、手填、空值、长值、属性缺失、失败返回等），共 240 次断言。不要只测加载地址 0。
+- 测试 `tools/ktm/test_sim_apn_shim.py`：用 Keystone 汇编、Unicorn 模拟，随机选择 16 个非零加载基址，覆盖 15 类用例（默认卡、双卡切换、手填、空值、长值、属性缺失、失败返回等），共 240 次断言。不要只测加载地址 0。
 - 代码洞/定位是主程序版本相关的；改主程序前先对照 `RecoverySwitchMobileSim`/`RecoveryMobileStatus` 的实际地址和调用点。
 
 ### 4.3 蜂窝 provider 与运营商名（R5e/R5i）
 
 - 原厂 AERA 的 provider 只用 4G/数据拨号，不设置 RAT；本机适配后需要重编 `aera-cellular-provider`（R5e 起）。
-- 构建：`tools/r5f/provider.sh`，NDK r30 sysroot，`aarch64-linux-android30`，`libc++` 动态链接，依赖 `libc++_shared.so`、`libc.so`、`libm.so`、`libdl.so`；镜像增加 `/system/lib64/libc++_shared.so`（约 1.4 MB）。`verify_provider.py` 与 `audit.py` 检查架构、NEEDED、ELF 段和目标库；R5g 还做过动态符号解析检查（所有未定义符号都能在镜像自带库中找到）。
+- 构建：`tools/ktm/build-native.sh`，NDK r30 sysroot，`aarch64-linux-android30`，`libc++` 动态链接，依赖 `libc++_shared.so`、`libc.so`、`libm.so`、`libdl.so`；镜像增加 `/system/lib64/libc++_shared.so`（约 1.4 MB）。`verify_provider.py` 与 `audit.py` 检查架构、NEEDED、ELF 段和目标库；R5g 还做过动态符号解析检查（所有未定义符号都能在镜像自带库中找到）。
 - 运营商名来源：QMI `NAS 0x24 Get Serving System` 的 TLV `0x12`（libqmi 定义为 **Current PLMN**）：
   - `MCC`: `guint16`（小端）
   - `MNC`: `guint16`
@@ -197,10 +208,10 @@ GitHub 每次回归（R5i 实际结果）：
 
 | 层 | 数量 | 说明 |
 | --- | --- | --- |
-| `test_switch.py` | 240 项通过 | 16 个随机基址 × 15 类切卡 APN 用例 |
+| `test_sim_apn_shim.py` | 240 项通过 | 16 个随机基址 × 15 类切卡 APN 用例 |
 | `host.py` | 54/54 通过 | Wi-Fi 网络/IP/DHCP、公网 IPv4、SIM/modem/NV/oem info、APN 合成双卡、触控、文件管理、PC/SMB、备份、Root 开关、分区保护、OTA/FastbootD/7za 的 ELF 检查、APN 脚本模拟等 |
 | `ui.py` | 55/55 通过 | LVGL 模拟界面：网络标签页、SIM PIN、Wi-Fi 设置、清除/恢复/格式化保护、安装/旁加载进度、文件管理、设置、锁屏、浏览器、插件、备份还原等；全部 `ui_check` 场景 + 解锁触控 |
-| `audit.py` | 9 项通过 | 镜像大小、逐文件 SHA、切卡补丁/旧钩子、provider 版本、ELF 权限/解释器、Wi-Fi 清单、网络启动脚本/服务、A/B+FBE 分区、APN 脚本模拟、beta3 Wi-Fi 加载模拟 |
+| `audit.py` | 10 项通过（v1.0.0 时为 9 项） | 镜像大小、逐文件 SHA、源码覆盖层一致性、切卡 shim/旧钩子、ELF 权限/解释器、Wi-Fi 清单、网络启动脚本/服务、A/B+FBE 分区、APN 脚本模拟、beta3 Wi-Fi 加载模拟 |
 
 未覆盖（永远不要把 CI 当作硬件已验证）：
 
@@ -267,26 +278,24 @@ grep -E 'mobile: (data call interrupted|retry|RAT mode readback|RAT mode prefere
 
 ## 7. 维护/更新流程（下一版）
 
-1. 复制上一版目录（例如 `Test6-R5i` → `Test6-R5j`），不要覆盖旧镜像和说明。
-2. 修改 provider/主程序/脚本/Build 脚本，按需更新：
-   - `tools/r5f/build.py`：`name`、`label`、AVB fingerprint、`changes` 预期列表；
-   - `device/oneplus/ktm/mobile_data/` 源码和 `tools/r5f/checks/operator.cpp`；
-   - `tools/r5f/checks/audit.py` 的版本标题/NEW 检查；
-   - workflow 的名称、artifact 名、检查项；
-   - 若新增/删除镜像条目，同步 `ramdisk-files.txt` 和 `ramdisk-files.sha256sum`。
-3. 本地：`provider.sh` → `operator` 单测 → `test_switch.py` → `build.py` → `audit.py --mock`，全部通过再推。
-4. 提交：向 `main` 提交（或从 `main` 开短期分支后合并；不要 force push）。如果复用当时本地的 `push_checked.py`，要先把其中的 `heads/r5f` 改为 `heads/main`；只提交明确的文件列表，确认父提交等于远端头，再跑 Actions。
-5. 等 `Ace6 R5? regression + image` 全绿，下载 artifact 到 `cloud/`，核对 `SHA256SUMS`、AVB、`port.json`、`host.md`/`ui.md`/`image.md` 的 PASS 计数。
-6. 写本版 `说明.md`，更新 `CHANGELOG.md` 和本文的版本表/状态；把云端镜像路径、SHA、Actions 链接、未验证事项写清楚。
-7. 需要保留的镜像另存（Release 或本地）；将更改的文档和代码提交到 `main`。
-8. 若改 UI/中文源码且要让镜像生效，先确保有自托管 AOSP 构建机，完整编译后再走同样验证；不要声称只有源码测试已经改变镜像界面。
+1. 从 `main` 开短期分支；不要覆盖已有 Release 和旧镜像。
+2. 需要改的通常是：
+   - 源码：`device/oneplus/ktm/mobile_data/`（provider/APN 助手/运营商解码）、`device/oneplus/ktm/recovery/root/`（网络脚本、Wi-Fi 清单）；
+   - 覆盖层：`tools/ktm/image-manifest.json`（新文件/新源码路径/模式/标签/Avb 指纹/版本）；
+   - 测试：`tools/ktm/checks/`、`tools/ktm/test_sim_apn_shim.py`；
+   - 新增可执行文件时，在 `build-native.sh` 里构建，并在 manifest 的 overlay 中登记为 `build/...` 源；单纯数据文件放设备树并登记。
+3. 本地：`build-native.sh` → 单测 → `build.py` → `audit.py --mock`，全部通过再提交。
+4. 提交到 `main`（或写 PR；不要 force push），等 `ktm-image.yml` 全绿。
+5. 下载 artifact 到 `cloud/`，核对 `SHA256SUMS`、`port.json`、`host.md`/`ui.md`/`image.md` 的 PASS 计数；不要只看“构建成功”。
+6. 写版本说明，更新 `CHANGELOG.md`、本文的版本表/状态；需要长期保留的镜像另存 Release。
+7. 若要让镜像界面/中文词库与 `aera-core` 同步，必须先有完整 AOSP 构建机；当前固定底包构建不能重建 UI 主程序，不要宣称已经同步。
 
 ## 8. 参考
 
 - 底包 Release：`ktm-base-r5e`（资产 `R5e.img`，SHA-256 `a3231f820a12b09236ebdb8edb64b04265eb4567f0c462c859f62f51821ceadd`）
-- 工作流：`.github/workflows/ktm-r5f.yml`（GitHub-hosted 重打包/回归）、`.github/workflows/build-recovery.yml`（自托管 AOSP 构建）
+- 工作流：`.github/workflows/ktm-image.yml`（GitHub-hosted 重打包/回归）、`.github/workflows/build-recovery.yml`（自托管 AOSP 构建）
 - 当前版本说明：`Test6-R5i/说明.md`（本地工作目录）
-- 工具说明：`tools/r5f/README.md`
+- 工具说明：`tools/ktm/README.md`
 - libqmi 参考：`data/qmi-service-nas.json`（NAS 0x24/0x33/0x34）、`data/qmi-service-wds.json`（WDS 0x20/0x22/0x2D）；`QMI_WDS_VERBOSE_CALL_END_REASON_CM_UE_RAT_CHANGE` = 1014。
 - AERA LVGL 测试固定提交：`AERA-Recovery/android_external_lvgl` `626794146201c14eb70e030ae188fcaa6c7d376f`。
 - 并回 AERA 上游的设备树/清单路径：`docs/AERA-upstream-接入说明.md`。

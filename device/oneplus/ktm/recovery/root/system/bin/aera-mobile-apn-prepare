@@ -1,0 +1,69 @@
+#!/system/bin/sh
+PATH=/system/bin:/sbin
+export PATH
+logfile=/tmp/recovery.log
+
+log() {
+    echo "I:AERA-mobile-apn: $*" >> "$logfile" 2>/dev/null
+}
+
+db=/data/user_de/0/com.android.providers.telephony/databases/telephony.db
+prefs=/data/media/0/AERA/preferences.conf
+n=0
+while [ ! -r "$db" ] && [ "$n" -lt 100 ]; do
+    n=$((n + 1))
+    sleep 0.1
+done
+if [ ! -r "$db" ]; then
+    log "telephony database unavailable"
+    exit 1
+fi
+
+out=$(/system/bin/aera-mobile-apn 2>>"$logfile") || {
+    log "carrier APN probe failed"
+    exit 1
+}
+log "candidates: $(printf '%s' "$out" | tr '\n' ' ')"
+echo "$out" | while IFS='=' read -r key value; do
+    case "$key" in
+        apn0|apn1|apn2)
+            setprop "sys.aera.mobile.auto.$key" "$value"
+            got=$(getprop "sys.aera.mobile.auto.$key" 2>/dev/null)
+            [ "$got" = "$value" ] || log "property $key not applied"
+            ;;
+    esac
+done
+
+# The APN page reads AERA's preferences, not the sys.aera properties above.
+# This service runs before AERA restores preferences, so fill an empty
+# mobile_apn field with the APN for the currently selected SIM. This makes
+# the preset visible in the UI and also lets connection work even if the
+# property service rejects sys.aera.mobile.auto.*.
+if [ -r "$prefs" ]; then
+    current_apn=$(sed -n 's/^mobile_apn=//p' "$prefs" 2>/dev/null | head -n 1)
+    sub=$(sed -n 's/^mobile_subscription=//p' "$prefs" 2>/dev/null | head -n 1)
+    if [ -z "$current_apn" ]; then
+        case "$sub" in
+            1|2) key="apn$sub" ;;
+            *) key=apn0 ;;
+        esac
+        apn=$(printf '%s\n' "$out" | sed -n "s/^${key}=//p" | head -n 1)
+        if [ -n "$apn" ]; then
+            tmp=/tmp/aera-preferences.$$
+            if grep -q '^mobile_apn=' "$prefs"; then
+                sed "s|^mobile_apn=.*|mobile_apn=$apn|" "$prefs" > "$tmp"
+            else
+                cat "$prefs" > "$tmp"
+                printf 'mobile_apn=%s\n' "$apn" >> "$tmp"
+            fi
+            if cat "$tmp" > "$prefs"; then
+                log "mobile_apn preset set to $apn (sub=$sub)"
+            else
+                log "could not update mobile_apn preset"
+            fi
+            rm -f "$tmp"
+        fi
+    fi
+fi
+
+log "automatic APN candidates refreshed"

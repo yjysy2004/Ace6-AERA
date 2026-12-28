@@ -20,6 +20,7 @@ PRODUCT_USE_DYNAMIC_PARTITIONS := true
 
 ifeq ($(AERA_ENABLE_MOBILE_DATA),1)
 PRODUCT_PACKAGES += aera-cellular-provider
+PRODUCT_PACKAGES += aera-mobile-apn
 endif
 
 PRODUCT_PACKAGES += \

@@ -1,0 +1,40 @@
+# Sourced by the two recovery services; no mappings are created here.
+slot="$(getprop ro.boot.slot_suffix)"
+case "$slot" in _a|_b) ;; *) echo 'AERA: invalid slot' >&2; exit 1;; esac
+[ "$(getprop twrp.fastboot.mode)" != 1 ] || exit 1
+mounted() { grep -q " $1 " /proc/mounts; }
+mount_read_only() (
+    part=$1; target=$2
+    lock=/tmp/.aera-mount-$part
+    n=0
+    while ! mkdir "$lock" 2>/dev/null; do
+        n=$((n+1)); [ "$n" -lt 120 ] || exit 1; sleep 0.1
+    done
+    trap 'rmdir "$lock" 2>/dev/null' EXIT
+    mounted "$target" && exit 0
+    mkdir -p "$target" || exit 1
+    if [ "$part" = firmware_bind ]; then
+        mounted /firmware && mount -o bind /firmware "$target"
+        exit $?
+    fi
+    n=0
+    while [ "$n" -lt "${3:-100}" ]; do
+        [ "$(getprop twrp.fastboot.mode)" != 1 ] || exit 1
+        for dir in /dev/block/mapper /dev/block/by-name /dev/block/bootdevice/by-name; do
+            src="$dir/${part}${slot}"
+            [ -b "$src" ] || continue
+            mounted "$target" && exit 0
+            if [ "$part" = modem ]; then
+                mount -t vfat -o ro,nosuid,nodev "$src" "$target"
+            else
+                mount -t erofs -o ro "$src" "$target" 2>/dev/null || mount -t ext4 -o ro,noload "$src" "$target"
+            fi
+            exit $?
+        done
+        n=$((n+1)); sleep 0.1
+    done
+    exit 1
+)
+mount_firmware() {
+    mount_read_only modem /firmware 20 && mount_read_only firmware_bind /vendor/firmware_mnt
+}

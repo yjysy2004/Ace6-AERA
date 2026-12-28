@@ -1,0 +1,80 @@
+#!/system/bin/sh
+PATH=/system/bin:/sbin
+export PATH
+chmod 0755 /sbin/busybox 2>/dev/null
+. /system/bin/aera-slot-mounts || exit 1
+
+logfile=/tmp/recovery.log
+release="$(cat /proc/sys/kernel/osrelease 2>/dev/null)"
+pack="/vendor/aera-network/modules/$release"
+
+log() {
+    echo "I:AERA-wifi: $*" >> "$logfile" 2>/dev/null
+}
+
+
+load_module() {
+    module_file="$1"
+    name="$2"
+    [ -e "/sys/module/$name" ] && return 0
+    for path in         "$pack/$module_file"         "/vendor_dlkm/lib/modules/$module_file"         "/system_dlkm/lib/modules/$module_file"; do
+        if [ -f "$path" ]; then
+            if [ -x /sbin/busybox ]; then
+                /sbin/busybox insmod "$path" 2>/dev/null
+            else
+                insmod "$path" 2>/dev/null
+            fi
+            if [ $? -eq 0 ] || [ -e "/sys/module/$name" ]; then
+                log "module ready: $name"
+                return 0
+            fi
+        fi
+    done
+    log "module unavailable: $name"
+    return 1
+}
+
+log "start slot=${slot} release=${release}"
+mkdir -p /tmp/recovery/sockets
+chmod 0777 /tmp/recovery /tmp/recovery/sockets 2>/dev/null
+
+setprop sys.aera.network.ready 0
+mount_firmware || log "firmware unavailable slot=$slot"
+for part in odm vendor_dlkm system_dlkm; do
+    if mount_read_only "$part" "/$part" 30; then
+        log "$part mounted slot=$slot"
+    else
+        log "$part unavailable slot=$slot"
+    fi
+done
+if [ -r "$pack/load-order.txt" ]; then
+    log "module pack: $pack"
+    while IFS='|' read -r module_file module_name; do
+        [ -n "$module_name" ] || continue
+        load_module "$module_file" "$module_name"
+    done < "$pack/load-order.txt"
+else
+    log "no module pack for release $release"
+fi
+setprop ctl.start aera-cellular
+
+if [ ! -e /sys/class/net/wlan0 ]; then
+    node=/sys/bus/platform/drivers/cnss2/b0000000.qcom,cnss-kiwi/fs_ready
+    attempt=0
+    while [ ! -e "$node" ] && [ "$attempt" -lt 100 ]; do
+        attempt=$((attempt + 1))
+        sleep 0.1
+    done
+    if [ -e "$node" ]; then
+        chmod 222 "$node" 2>/dev/null
+        if echo 1 > "$node" 2>/dev/null; then
+            log "wrote cnss-kiwi fs_ready"
+        else
+            log "failed to write cnss-kiwi fs_ready"
+        fi
+    else
+        log "cnss-kiwi fs_ready node missing"
+    fi
+fi
+
+setprop ctl.start aera-wlan-ready

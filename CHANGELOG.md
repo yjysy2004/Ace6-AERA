@@ -2,9 +2,20 @@
 
 OnePlus Ace 6 (`PLQ110` / `ktm`) AERA Recovery adaptation.
 
-Test 2/3/4/5 的问题与结论见 `docs/Test2-*`、`docs/Test3-说明.md`、`tools/续做指导.md`；本文件从 Test 6 起按镜像版本记录。镜像不存 git。
+Test 2/3/4/5 的问题与结论见 `docs/Test2-*`、`docs/Test3-说明.md`、`archive/tools/续做指导.md`；本文件从 Test 6 起按镜像版本记录。镜像不存 git。
 
 ## Test 6
+
+### Architecture cleanup — 2026-12-28（`arch-cleanup`，未发布）
+
+- 改为“固定 R5e 底包 + 源码覆盖层 + 单一 recovery shim + 单一清单”：
+  - `tools/ktm/image-manifest.json` 统一底包、覆盖层、标签、AVB 和指纹；
+  - provider 与 APN 助手由 `tools/ktm/build-native.sh` 从设备树源码编译；
+  - 网络脚本和 ge106/uwu/R2 Wi-Fi 加载清单移入 `device/oneplus/ktm/recovery/root/`，镜像审计逐文件比对源码；
+  - 保留唯一二进制补丁 `recovery` 切卡 shim（`tools/ktm/sim_apn_shim.py`）；UI 主程序仍为固定底包，不从源码重建。
+- `tools/r5f` 改为 `tools/ktm`；`ktm-r5f.yml` 改为 `ktm-image.yml`；旧 Test2/Test3 工具移到 `archive/tools/`。
+- 不改变公开 v1.0.0 镜像与 Release；本分支产物名为 `Test6-R5i-arch`，仅供架构验证。
+- 分支验证（[run 52275417268](https://github.com/yjysy2004/Ace6-AERA/actions/runs/52275417268)）：host 54/54、UI 55/55、镜像审计 10 项、shim 240/240；云端镜像 SHA-256 `f3d1980e9956a6e6a321d8c70affe32ba369508e7915fa51a02d802bc6af4ccd`（未发布）。
 
 ### v1.0.0 — 2026-12-28（首个正式版，对应 Test 6 R5i）
 

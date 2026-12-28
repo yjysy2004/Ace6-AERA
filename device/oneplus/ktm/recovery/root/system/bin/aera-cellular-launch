@@ -1,0 +1,2 @@
+#!/system/bin/sh
+exec /system/bin/aera-cellular-provider >>/tmp/recovery.log 2>&1

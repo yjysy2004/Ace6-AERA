@@ -1,0 +1,84 @@
+{
+  "name": "Test6-R5i-arch",
+  "version": "v1.0.0-arch",
+  "description": "Test 6 R5i architecture cleanup: pinned R5e base, source-built overlays, one recovery shim",
+  "base": {
+    "release": "ktm-base-r5e",
+    "asset": "R5e.img",
+    "sha256": "a3231f820a12b09236ebdb8edb64b04265eb4567f0c462c859f62f51821ceadd"
+  },
+  "output": {
+    "file": "recovery.img",
+    "size": 104857600,
+    "partition": "recovery",
+    "avb_algorithm": "NONE",
+    "avb_rollback_index": 1,
+    "fingerprint": "aera/ktm/ktm:16/BP2A.250605.031.A2/Test6-R5i-arch:eng/test-keys"
+  },
+  "shim": {
+    "path": "system/bin/recovery",
+    "script": "tools/ktm/sim_apn_shim.py",
+    "base_sha256": "4360dda5f362c1ac0ad60fd00e8887b53120604ddbc693d659265d6c3c4b0aef"
+  },
+  "label": {
+    "path": "system/etc/ktm-port.txt",
+    "text": "PLQ110 / OnePlus Ace 6 / ktm: unofficial binary port Test 6 R5i-arch LZ4.\nBase: Test 3 network/i18n + Test 2 FBE cryptofix + three-provider SFB.\nRoot manager: BakaSU, FinaSU 2.2.1, SukiSU Ultra.\nNetwork: no bundled modules; reads installed vendor_dlkm/system_dlkm at runtime.\nFirmware: installed /firmware plus retained ODM BDF fallback; no bundled modem firmware.\nNo kernel is included. ZSTD replaced by LZ4. Not hardware-tested.\nActive slot only; automatic mounts after decryption.\nAutomatic APN: read-only SIM table probe after decrypt; manual APN takes priority.\nAutomatic APN: all siminfo rows, carrier/display-name fallback; prefill mobile_apn before AERA loads preferences.\nR5i: retries transient data calls (CM_UE_RAT_CHANGE); operator name falls back to MCC/MNC; RAT mode 0x5c with readback; R2 beta3 load-order kept. Untested on hardware.\nArchitecture: pinned R5e base + source-built provider/APN helper + source scripts/load-order + one recovery shim. Not a release image.\n"
+  },
+  "kernel": {
+    "package": "Ace6-R2-daily-root-beta3-AnyKernel3.zip",
+    "package_sha256": "a0167f9b85f9683071565f425f02dae946fcdcf23cfbfd1ae0e587acd36d4667",
+    "release": "6.6.118-android15-8-ace6-r2-daily-root-4k"
+  },
+  "overlay": [
+    {
+      "path": "system/bin/aera-cellular-provider",
+      "source": "build/native/aera-cellular-provider",
+      "mode": "0755"
+    },
+    {
+      "path": "system/bin/aera-mobile-apn",
+      "source": "build/native/aera-mobile-apn",
+      "mode": "0755"
+    },
+    {
+      "path": "system/bin/aera-mobile-apn-prepare",
+      "source": "device/oneplus/ktm/recovery/root/system/bin/aera-mobile-apn-prepare",
+      "mode": "0755"
+    },
+    {
+      "path": "system/bin/aera-wifi-prepare",
+      "source": "device/oneplus/ktm/recovery/root/system/bin/aera-wifi-prepare",
+      "mode": "0755"
+    },
+    {
+      "path": "system/bin/aera-cellular-launch",
+      "source": "device/oneplus/ktm/recovery/root/system/bin/aera-cellular-launch",
+      "mode": "0755"
+    },
+    {
+      "path": "system/bin/aera-slot-mounts",
+      "source": "device/oneplus/ktm/recovery/root/system/bin/aera-slot-mounts",
+      "mode": "0644"
+    },
+    {
+      "path": "system/bin/aera-wlan-wait",
+      "source": "device/oneplus/ktm/recovery/root/system/bin/aera-wlan-wait",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/aera-network/modules/6.6.118-android15-8-ge10635625ae9-abogki577807702-4k/load-order.txt",
+      "source": "device/oneplus/ktm/recovery/root/vendor/aera-network/modules/6.6.118-android15-8-ge10635625ae9-abogki577807702-4k/load-order.txt",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/aera-network/modules/6.6.142-android15-8-4k-uwu/load-order.txt",
+      "source": "device/oneplus/ktm/recovery/root/vendor/aera-network/modules/6.6.142-android15-8-4k-uwu/load-order.txt",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/aera-network/modules/6.6.118-android15-8-ace6-r2-daily-root-4k/load-order.txt",
+      "source": "device/oneplus/ktm/recovery/root/vendor/aera-network/modules/6.6.118-android15-8-ace6-r2-daily-root-4k/load-order.txt",
+      "mode": "0644"
+    }
+  ]
+}

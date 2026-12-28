@@ -58,7 +58,8 @@ assets/finasu/             FinaSU app, LKM, ksud, ksuinit and license
 assets/bakasu/             BakaSU app, LKM and ksud
 assets/network-pack/       bundled network modules and firmware
 patches/                   source patches applied by the build
-tools/                     build/verification scripts and source references
+tools/ktm/                 pinned-base image pipeline, manifest, provider/APN builds and tests
+archive/tools/             historical Test 2/3 scripts and work directories
 docs/                      current notes and test descriptions
 reference/dodge-device-tree/  donor device tree for provenance
 scripts/                   AOSP sync, overlay and build helpers
@@ -102,21 +103,37 @@ resumed. The workflow also restores and saves ccache with
 `if: always()`, including after a failed compile. The cache key includes the
 source hash and a run-specific suffix; later runs restore the newest prefix.
 
-## Test 6 R-series repack and regression (2026-12)
+## Test 6 KTM image architecture (2026-12)
 
-The `main` branch carries a separate, GitHub-hosted workflow for the Test 6
-Ace 6 experiments. The former `r5f` working branch was merged into `main` and
-deleted; the workflow keeps its historical `ktm-r5f.yml` file name. It repacks the pinned `R5e.img` base (release
-`ktm-base-r5e`) and rebuilds the cellular provider with the Android NDK; it does
-**not** compile the full AOSP tree. The full source build in
-`build-recovery.yml` still requires a self-hosted runner with `/srv/aera/android16`.
+The KTM image is a **pinned base + source-controlled overlay**, not a full AOSP build:
 
-- Maintenance log (changes, process, pitfalls, rollback): [docs/Test6-维护记录.md](docs/Test6-维护记录.md)
+- **Base (immutable, not rebuilt from this repo):** release `ktm-base-r5e` asset `R5e.img`
+  SHA-256 `a3231f820a12b09236ebdb8edb64b04265eb4567f0c462c859f62f51821ceadd`.
+- **Source overlay (built/copied by the repo):** `aera-cellular-provider` and
+  `aera-mobile-apn` built by `tools/ktm/build-native.sh`; network scripts and
+  Wi-Fi load-order files under `device/oneplus/ktm/recovery/root/`; every target
+  is listed in `tools/ktm/image-manifest.json`.
+- **One binary shim:** `system/bin/recovery` from the base is patched by
+  `tools/ktm/sim_apn_shim.py` for the SIM-switch APN call. It is the only
+  remaining binary patch; the UI executable is not rebuilt here.
+- **Manifest:** `tools/ktm/image-manifest.json` is the single source for base SHA,
+  overlay list, label, AVB settings and fingerprint. `build.py`, `audit.py` and
+  the workflow read it; adding an overlay entry adds an auditable image file.
+- **CI:** `.github/workflows/ktm-image.yml` runs on `main` (or manually):
+  host tests, LVGL UI tests, then native builds, image build and audit. The
+  flashable artifact is uploaded as `Ace6-KTM-<sha>` only when all tests pass.
+- **Full source build:** `.github/workflows/build-recovery.yml` still requires a
+  self-hosted runner with `/srv/aera/android16`; it is separate from this
+  pinned-base workflow.
+
+The former `r5f` branch was merged into `main`. Historical Test 2/3 scripts and
+work directories were moved to `archive/tools/`.
+
+- Architecture/maintenance log: [docs/Test6-维护记录.md](docs/Test6-维护记录.md)
 - AERA upstream integration notes: [docs/AERA-upstream-接入说明.md](docs/AERA-upstream-接入说明.md)
 - Version history: [CHANGELOG.md](CHANGELOG.md)
-- Workflow: [.github/workflows/ktm-r5f.yml](.github/workflows/ktm-r5f.yml)
-- Base release: `ktm-base-r5e` → `R5e.img`
-  SHA-256 `a3231f820a12b09236ebdb8edb64b04265eb4567f0c462c859f62f51821ceadd`
+- Workflow: [.github/workflows/ktm-image.yml](.github/workflows/ktm-image.yml)
+- Tool guide: [tools/ktm/README.md](tools/ktm/README.md)
 
 Current official release: **v1.0.0 / Test 6 R5i** (cellular auto-retry, operator
 MCC/MNC fallback, RAT 0x5c readback). Known issues reported on hardware:

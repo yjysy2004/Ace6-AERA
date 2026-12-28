@@ -33,3 +33,13 @@ prove Ace 6 cellular connectivity. This ktm recovery build still needs a
 decrypted `/data`, target modem firmware, an inserted SIM and live RF testing.
 Keep the init-managed `aera-cellular` service rather than running an ADB
 background daemon.
+
+
+## Repack source overlay
+
+For the pinned-base image builds, `aera_mobile_apn.c` is compiled by
+`tools/ktm/build-native.sh`; its output is overlaid as `system/bin/aera-mobile-apn`.
+The network shell scripts and the Wi-Fi load-order lists live under this
+device tree's `recovery/root/` paths, so the same files are used by the
+full-source build and by the pinned-base overlay. The provider is built from
+`daemon.cpp` by the same script. See `image-manifest.json`.

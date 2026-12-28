@@ -60,4 +60,4 @@
 - 没有实机验证模块完整依赖闭包全部能加载；`rfkill` 依赖 system_dlkm。
 - 没有更新 Test 2 的 `交付/` 目录；Test 2 仍保留为已知可回退版本。
 
-构建脚本：`../build_test3.py`；独立校验脚本：`../verify_test3.py`。
+构建脚本：`../archive/tools/build_test3.py`；独立校验脚本：`../archive/tools/verify_test3.py`。

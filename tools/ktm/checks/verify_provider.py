@@ -1,7 +1,7 @@
 """Fail for a host build, unexpected dynamic dependencies or a non-PIE Android executable."""
 import subprocess as sp,re
 from pathlib import Path
-p=Path('provider-out/provider')
+p=Path('build/native/aera-cellular-provider')
 def readelf(option):return sp.check_output(['readelf','-W',option,p],text=True)
 assert 'AArch64' in readelf('-h') and '/system/bin/linker64' in readelf('-l')
 dyn=readelf('-d');assert 'PIE' in dyn

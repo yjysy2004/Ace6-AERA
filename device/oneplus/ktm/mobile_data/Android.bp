@@ -36,3 +36,12 @@ cc_binary {
     header_libs: ["aera_tqftpserv_headers"],
     cflags: ["-D_GNU_SOURCE", "-Wno-unused-parameter"],
 }
+
+cc_binary {
+    name: "aera-mobile-apn",
+    recovery: true,
+    stl: "none",
+    srcs: ["aera_mobile_apn.c"],
+    cflags: ["-Wall", "-Wextra"],
+    shared_libs: ["libdl"],
+}
