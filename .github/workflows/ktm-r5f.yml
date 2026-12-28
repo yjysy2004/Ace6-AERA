@@ -1,0 +1,49 @@
+name: Ace6 R5f image (R5e repack)
+on:
+  workflow_dispatch:
+  push:
+    paths: ['tools/r5f/**', '.github/workflows/ktm-r5f.yml']
+permissions:
+  contents: read
+concurrency:
+  group: ktm-r5f-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      BASE_SHA: a3231f820a12b09236ebdb8edb64b04265eb4567f0c462c859f62f51821ceadd
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/r5f
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: tools/r5f/requirements.txt
+      - run: |
+          python -m pip install -r tools/r5f/requirements.txt
+          python -B tools/r5f/test_switch.py
+      - uses: actions/cache@v4
+        id: base
+        with:
+          path: inputs/R5e.img
+          key: ktm-r5e-${{ env.BASE_SHA }}
+      - if: steps.base.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download ktm-base-r5e -R "$GITHUB_REPOSITORY" -p R5e.img -D inputs
+      - run: |
+          echo "$BASE_SHA  inputs/R5e.img" | sha256sum -c -
+          python -B tools/r5f/build.py inputs/R5e.img out
+          cd out && sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ace6-R5f-${{ github.sha }}
+          path: out/
+          compression-level: 0
+          retention-days: 5
+          if-no-files-found: error
