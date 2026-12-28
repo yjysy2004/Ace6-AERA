@@ -1,15 +1,43 @@
-name: Ace6 R5f image (R5e repack)
+name: Ace6 R5f regression + image
 on:
   workflow_dispatch:
   push:
-    paths: ['tools/r5f/**', '.github/workflows/ktm-r5f.yml']
+    branches: [r5f]
+    paths: ['aera-core/**', 'device/oneplus/ktm/mobile_data/**', 'tools/r5f/**', '.github/workflows/ktm-r5f.yml']
 permissions:
   contents: read
 concurrency:
   group: ktm-r5f-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            aera-core
+            device/oneplus/ktm/mobile_data
+            tools/r5f
+      - name: Prepare host libraries
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libjsoncpp-dev libtinyxml2-dev libssl-dev zlib1g-dev
+      - name: Network, SIM, storage, update, input and UI logic
+        run: python3 -B tools/r5f/checks/host.py
+      - if: always()
+        run: test ! -f host.md || cat host.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: host-report
+          path: host.md
+          retention-days: 5
   image:
+    needs: host
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     env:
@@ -40,6 +68,25 @@ jobs:
           echo "$BASE_SHA  inputs/R5e.img" | sha256sum -c -
           python -B tools/r5f/build.py inputs/R5e.img out
           cd out && sha256sum -c SHA256SUMS
+      - name: Inspect shipped image and simulate APN preferences
+        run: python -B tools/r5f/checks/audit.py out/recovery.img --mock
+      - if: always()
+        run: test ! -f image.md || cat image.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: image-report
+          path: image.md
+          retention-days: 5
+      - uses: actions/download-artifact@v4
+        if: needs.host.result == 'success'
+        with:
+          name: host-report
+          path: out/
+      - name: Include reports in image download
+        run: |
+          test "${{ needs.host.result }}" = success
+          cp image.md out/
       - uses: actions/upload-artifact@v4
         with:
           name: Ace6-R5f-${{ github.sha }}
