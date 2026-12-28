@@ -16,7 +16,7 @@ SHA-256：`e9ef900ec1f9709c11f14c63ae9d7c4afd6fa3d3dbfe8cd90c6654b79e0ed69b`
 
 - `recovery.img`（上面的 SHA-256）
 - `SHA256SUMS`（把 `recovery.img` 和 `SHA256SUMS` 放同一目录后执行 `sha256sum -c SHA256SUMS`）
-- `使用说明.md`（本文件）
+- `README-zh.md`（本文件；Release 附件名）
 
 ## 刷入前请确认
 
