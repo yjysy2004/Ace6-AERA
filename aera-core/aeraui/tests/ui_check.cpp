@@ -4498,9 +4498,19 @@ int main(int argc,char **argv) {
   lv_screen_load(wipe); Tick();
   assert(Find(wipe,"Format Data"));
   assert(Find(wipe,"Snapshot COW cleanup"));
-  auto *wipe_review=Find(wipe,"Review wipe"); assert(wipe_review && lv_obj_has_state(wipe_review,LV_STATE_DISABLED));
+  auto *wipe_review=Find(wipe,"Review wipe"); assert(wipe_review && lv_obj_has_flag(wipe_review,LV_OBJ_FLAG_HIDDEN));
+  // LayoutPartitionReview hides an empty selection. A synthetic event must
+  // also be rejected by Review(), even if it bypasses pointer hit testing.
+  callback_count=0;
+  lv_obj_send_event(wipe_review,LV_EVENT_CLICKED,nullptr); Tick();
+  assert(callback_count==0 && FindLabel(wipe,"Select partitions"));
+  assert(widgets::DismissModal(wipe)); Tick();
   auto *wipe_data=Find(wipe,"Data"); assert(wipe_data); lv_obj_send_event(wipe_data,LV_EVENT_CLICKED,nullptr);
-  assert(!lv_obj_has_state(wipe_review,LV_STATE_DISABLED));
+  assert(!lv_obj_has_flag(wipe_review,LV_OBJ_FLAG_HIDDEN) && !lv_obj_has_state(wipe_review,LV_STATE_DISABLED));
+  lv_obj_send_event(wipe_data,LV_EVENT_CLICKED,nullptr); Tick();
+  assert(lv_obj_has_flag(wipe_review,LV_OBJ_FLAG_HIDDEN) && callback_count==0);
+  lv_obj_send_event(wipe_data,LV_EVENT_CLICKED,nullptr); Tick();
+  assert(!lv_obj_has_flag(wipe_review,LV_OBJ_FLAG_HIDDEN) && !lv_obj_has_state(wipe_review,LV_STATE_DISABLED));
   lv_area_t bar_area{};
   lv_obj_get_coords(lv_obj_get_parent(Find(wipe,"Home")),&bar_area);
   assert(bar_area.y2==3167);
@@ -4585,10 +4595,16 @@ int main(int argc,char **argv) {
   save("/tmp/aera-matte-backup-host.png");
   auto *restore=lv_obj_create(nullptr); BuildToolScene(restore,Action::kRestore,[](Action,void*){},nullptr);
   lv_screen_load(restore); Tick();
-  auto *restore_review=Find(restore,"Review restore"); assert(restore_review && lv_obj_has_state(restore_review,LV_STATE_DISABLED));
+  auto *restore_review=Find(restore,"Review restore"); assert(restore_review && lv_obj_has_flag(restore_review,LV_OBJ_FLAG_HIDDEN));
+  // LayoutPartitionReview hides an empty selection. A synthetic event must
+  // also be rejected by Review(), even if it bypasses pointer hit testing.
+  callback_count=0;
+  lv_obj_send_event(restore_review,LV_EVENT_CLICKED,nullptr); Tick();
+  assert(callback_count==0 && FindLabel(restore,"Select partitions"));
+  assert(widgets::DismissModal(restore)); Tick();
   auto *folder=Find(restore,"AERA-test-backup"); assert(folder); lv_obj_send_event(folder,LV_EVENT_CLICKED,nullptr); Tick();
   auto *restore_boot=Find(restore,"Boot"); assert(restore_boot); lv_obj_send_event(restore_boot,LV_EVENT_CLICKED,nullptr);
-  assert(!lv_obj_has_state(restore_review,LV_STATE_DISABLED));
+  assert(!lv_obj_has_flag(restore_review,LV_OBJ_FLAG_HIDDEN) && !lv_obj_has_state(restore_review,LV_STATE_DISABLED));
   save("/tmp/aera-restore-host.png"); lv_screen_load(screen); lv_obj_delete(restore);
   auto *unlock=lv_obj_create(nullptr); BuildDecryptScene(unlock,3,true,0,3,[](Action,void*){},nullptr);
   lv_screen_load(unlock); save("/tmp/aera-matte-unlock-host.png"); lv_screen_load(screen); lv_obj_delete(unlock);

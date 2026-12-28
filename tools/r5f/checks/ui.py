@@ -24,6 +24,7 @@ cases=re.findall(r'add_test\(NAME\s+\S+\s+COMMAND ui_check\s+[^)]+\)',s);assert 
 # These multi-resolution sweeps render 24-32 layouts each. Keep the rest bounded at 45 s.
 cases_cmake='\n'.join(cases)+'''
 set_tests_properties(wide_screen_pages_and_reboot manual_slot_switch_warning boot_slot_context_ui PROPERTIES TIMEOUT 360)
+set_tests_properties(ui_confirmation_navigation_preferences PROPERTIES TIMEOUT 240)
 '''
 (dest/'CMakeLists.txt').write_text(cm+cases_cmake)
 sp.run(['cmake','-G','Ninja','-S',dest,'-B','ui-build','-DLVGL_DIR='+str(Path('lvgl').resolve()),'-DCMAKE_C_FLAGS=-O2','-DCMAKE_CXX_FLAGS=-O1','-DCMAKE_C_COMPILER_LAUNCHER=ccache','-DCMAKE_CXX_COMPILER_LAUNCHER=ccache'],check=True)
