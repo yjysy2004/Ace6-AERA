@@ -3,7 +3,7 @@ import concurrent.futures as cf,subprocess as sp,sys,os,tempfile
 root=Path.cwd(); ui=root/'aera-core/aeraui'; tests=ui/'tests'; mobile=root/'device/oneplus/ktm/mobile_data/tests'; here=Path(__file__).resolve().parent
 jobs={}
 def add(name,*args):jobs[name]=list(map(str,args))
-for n in '''wifi_network wifi_dhcp wifi_ip_config public_ip home_layout hardware_keys operation_affinity aera_log_history edge_swipe plugin_download splash_layout root_module_assets display_transform plugin_clipboard plugin_descriptor backup_cancel kernel_kmi image_targets temperature_reader shared_storage plugin_text_input telegram_session_storage unlock_touch_gate font_staging app_vault_progress custom_font_storage'''.split():add(n,tests/(n+'_test.cpp'))
+for n in '''wifi_network wifi_dhcp wifi_ip_config public_ip home_layout hardware_keys operation_affinity aera_log_history edge_swipe plugin_download splash_layout root_module_assets display_transform plugin_clipboard plugin_descriptor backup_cancel kernel_kmi image_targets temperature_reader shared_storage plugin_text_input telegram_session_storage font_staging app_vault_progress custom_font_storage'''.split():add(n,tests/(n+'_test.cpp'))
 for n,extra in {
  'flash_log':'../aera_flash_log.cpp','kernel_settings':'features/developer/kernel_settings.cpp',
  'file_manager':'features/files/file_manager.cpp','pc_storage':'../aera_remote/pc_storage.cpp',
@@ -50,7 +50,7 @@ with open('host.md','w') as report:
     print('## 主机逻辑测试（不是实机）\n\n仓库源码与 R5e 预编译主程序不是同一次构建。APN、运营商解码使用对应版本源码快照。\n',file=report)
     for n,(status,log) in results.items():
         print(status,n,flush=True);print('-',status,n,file=report)
-        if status!='PASS':print(log[-2200:]);print('```\n'+log[:900]+'\n```',file=report)
+        if status!='PASS':print(log[-2200:]);print('```\n'+(log[-40000:] if n=='chinese_catalog' else log[:900])+'\n```',file=report)
         if status=='FAIL':failed.append(n)
     print(f'\n总计 {len(results)} 组，失败 {len(failed)}，警告 {sum(x[0]=="WARN" for x in results.values())}。',file=report)
 if failed:sys.exit('Failed: '+', '.join(failed))

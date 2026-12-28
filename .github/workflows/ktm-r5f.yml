@@ -35,8 +35,46 @@ jobs:
           name: host-report
           path: host.md
           retention-days: 5
+  ui:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache-ui
+      CCACHE_MAXSIZE: 400M
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            aera-core
+            tools/r5f
+      - uses: actions/checkout@v4
+        with:
+          repository: AERA-Recovery/android_external_lvgl
+          ref: 626794146201c14eb70e030ae188fcaa6c7d376f
+          path: lvgl
+          persist-credentials: false
+      - uses: actions/cache@v4
+        with:
+          path: .ccache-ui
+          key: lvgl-ubuntu24-62679414-${{ hashFiles('aera-core/aeraui/**', 'tools/r5f/checks/ui.py') }}
+          restore-keys: lvgl-ubuntu24-62679414-
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ccache ninja-build libfreetype-dev libpng-dev libjpeg-dev libtinyxml2-dev libjsoncpp-dev libssl-dev zlib1g-dev
+          python3 -B tools/r5f/checks/ui.py
+      - if: always()
+        run: test ! -f ui.md || cat ui.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-report
+          path: |
+            ui.md
+            ui-build/ui.xml
+          retention-days: 5
   image:
-    needs: host
+    needs: [host, ui]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 12
@@ -83,9 +121,15 @@ jobs:
         with:
           name: host-report
           path: out/
+      - uses: actions/download-artifact@v4
+        if: needs.ui.result == 'success'
+        with:
+          name: ui-report
+          path: out/
       - name: Include reports in image download
         run: |
           test "${{ needs.host.result }}" = success
+          test "${{ needs.ui.result }}" = success
           cp image.md out/
       - uses: actions/upload-artifact@v4
         with:
