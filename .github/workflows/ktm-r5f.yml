@@ -2,7 +2,7 @@ name: Ace6 R5i regression + image
 on:
   workflow_dispatch:
   push:
-    branches: [r5f]
+    branches: [main]
     paths: ['aera-core/**', 'device/oneplus/ktm/mobile_data/**', 'tools/r5f/**', '.github/workflows/ktm-r5f.yml']
 permissions:
   contents: read

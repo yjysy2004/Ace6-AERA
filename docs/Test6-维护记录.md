@@ -1,10 +1,10 @@
 # 一加 Ace 6（PLQ110 / ktm）AERA Test 6 适配记录与维护手册
 
-最后更新：2026-12-28（Asia/Shanghai）。适用分支：`r5f`（构建与回归工具）。完整源码主线仍是 `main`，本轮没有改 `main`。
+最后更新：2026-12-28（Asia/Shanghai）。适用分支：`main`（Test 6 构建与回归工具；原 `r5f` 分支已合并并删除）。仓库已公开。
 
-当前试验交付：**Test 6 R5i**（未实机验证）。已知实机基线：**Test 6 R5b**（自动 APN 已确认）、**Test 6 R5h**（用户反馈：原厂及自定义内核均试过，大部分功能正常，蜂窝仍有三项问题，见下）。
+当前正式版：**v1.0.0 / Test 6 R5i**（2026-12-28 首个正式版；不再做实际功能改动）。已知实机基线：**Test 6 R5b**（自动 APN 已确认）、**Test 6 R5h**（用户反馈：原厂及自定义内核均试过，大部分功能正常，蜂窝仍有三项问题，见下）。
 
-> 本文是维护入口。`recovery.img` 不进 git（100 MiB）；当前底包是私有 Release `ktm-base-r5e` 的 `R5e.img`，回归产物由 GitHub Actions 上传，默认保留 5 天。
+> 本文是维护入口。`recovery.img` 不进 git（100 MiB）；当前底包是 Release `ktm-base-r5e` 的 `R5e.img`，回归产物由 GitHub Actions 上传，默认保留 5 天。此前 `r5f` 分支已合并进 `main` 并删除，`ktm-r5f.yml` 只是历史文件名。
 
 ## 1. 范围与当前状态
 
@@ -22,7 +22,7 @@
 | --- | --- |
 | R5b | 自动 APN 已由用户实机确认 |
 | R5h | 用户实机（原厂/自定义内核均试过）反馈：大部分功能正常；卡一连接需重试/切卡、卡二运营商名缺失、5G 容易落 4G |
-| R5i | 针对上述三项蜂窝问题的新试验版；本地和 GitHub 自动化均通过，**待实机验证** |
+| R5i | **首个正式版 v1.0.0**；本地和 GitHub 自动化全部通过；用户反馈保留两项已知问题：流量卡网络频繁跳 4G、显示的运营商名称与实际卡不符。之后不再做实际功能改动 |
 | R5c / R5d | **不要再用**：主程序切卡/运营商钩子导致异常退出/热重启；R5d 用户实机失败 |
 | R6 | 精简试验，已暂停，不建议用 |
 | R5e / R5f / R5g | 过渡版本，未单独完整实机确认；用于理解和回溯问题 |
@@ -44,7 +44,7 @@
 | R5f | `c2277d51cacf` | R5e + PIE-safe 切卡自动 APN 钩子；首次 GitHub 重打包 | GitHub | 未单独确认 |
 | R5g | `36a5f09331ed` | R5f + 云端重编 provider + 全套主机/UI 回归；词库/UI 测试修复 | GitHub 全绿 | 未单独确认 |
 | R5h | `51c64ae5e042` | R5g + R2 beta3 内核 Wi-Fi 加载清单（复用 ge106 45 项） | GitHub 全绿 | 用户反馈：大部分正常，蜂窝三项问题 |
-| R5i | `e9ef900ec1f9` | R5h + provider 自动重拨、运营商 MCC/MNC 回退、RAT 0x5c + 回读 | GitHub 全绿 | **待实机验证** |
+| R5i | `e9ef900ec1f9` | R5h + provider 自动重拨、运营商 MCC/MNC 回退、RAT 0x5c + 回读 | GitHub 全绿 | **首个正式版**；已知两项问题，见下 |
 | R6 | `57547d4cb244` | 不切功能的精简试验（去掉无引用项） | 本地 | 暂停、不建议用 |
 
 版本继承关系（以云端镜像为准）：
@@ -62,7 +62,7 @@
 - R5h 全量回归：<https://github.com/yjysy2004/Ace6-AERA/actions/runs/52218401348>
 - R5i 全量回归：<https://github.com/yjysy2004/Ace6-AERA/actions/runs/52227684232>
 
-> 云端 artifact 默认 5 天后过期。需要长期保留的镜像，请另行存到私有 Release 或本地；底包 `ktm-base-r5e` 必须保持不可变。
+> 云端 artifact 默认 5 天后过期。正式版 v1.0.0 已作为 Release 附件保留；底包 `ktm-base-r5e` 必须保持不可变。
 
 ## 3. 仓库结构与构建/回归链路
 
@@ -88,7 +88,7 @@ aera-core/aeraui/                  UI 源码与测试源（当前镜像未重新
 
 ### 3.1 工作流
 
-`.github/workflows/ktm-r5f.yml` 当前名为 `Ace6 R5i regression + image`，在 `r5f` 分支上由 push（路径涉及 `aera-core/**`、`device/oneplus/ktm/mobile_data/**`、`tools/r5f/**`、工作流本身）或手动触发：
+`.github/workflows/ktm-r5f.yml` 当前名为 `Ace6 R5i regression + image`，在 `main` 分支上由 push（路径涉及 `aera-core/**`、`device/oneplus/ktm/mobile_data/**`、`tools/r5f/**`、工作流本身）或手动触发：
 
 1. **host**：安装 `libjsoncpp-dev`、`libtinyxml2-dev`、`libssl-dev`、`zlib1g-dev`，运行 `checks/host.py`（54 项）。
 2. **ui**：检出 AERA 自己的 LVGL（固定 commit `626794146201c14eb70e030ae188fcaa6c7d376f`），安装 EGL/GLES、freetype、png/jpeg、jsoncpp、tinyxml2、openssl、zlib、ccache，运行 `checks/ui.py`（55 个 `ui_check` 场景 + 解锁触控）。
@@ -241,14 +241,23 @@ grep -E 'mobile: (data call interrupted|retry|RAT mode readback|RAT mode prefere
 14. **新增 CPIO 文件要同时更新两份清单**。新增目录/文件后，`ramdisk-files.txt` 和 `ramdisk-files.sha256sum` 都要重算；`changes` 断言原逻辑只遍历 `e`，新增 key 会 `KeyError`，要用键并集。R5h 第一次本地构建就踩了这个坑。
 15. **不要文本规范化第三方源码**。TinyXML2 等文件含 CRLF；通过 GitHub API/脚本上传要按原始字节提交，否则远端树 SHA 会变、diff 无意义。`push_checked.py` 用 blob API + SHA 校验避免此问题。
 16. **底包不能随手换/改名**。`ktm-base-r5e` 的 `R5e.img` 和缓存键、SHA 同时绑定；改底包会让所有缓存和验证失效。镜像不进 git（100 MiB，GitHub 限制）。
-17. **Actions artifact 只有 5 天**。R5g/R5h/R5i 的云端产物会过期；长期回退副本要另存私有 Release 或本地。R5b/R5h 等本地镜像也不要被覆盖。
+17. **Actions artifact 只有 5 天**。R5g/R5h/R5i 的云端产物会过期；长期回退副本要另存 Release 或本地。R5b/R5h 等本地镜像也不要被覆盖。
 18. **不要把测试数写错**。`image.md` 里 provider 与 PLMN 说明行不是 `- PASS` 开头，所以 R5i 报告是 9 项 PASS，不是 12；核验脚本要按真实输出数。
 19. **不要用精简/删功能换空间**。用户明确保留 OTA/FastbootD/7za/语言/网络/触摸/Root；R6 试验已暂停。当前余量约 3.46 MB，足够就不要动。
 20. **只做局部重编时，UI/中文库不会进镜像**。R5g 修改了 `aera-core/aeraui` 和词库，但当前镜像的 UI 主程序还是预编译的；`port.json` 的 `ui_source_rebuilt=false` 要诚实写入交付说明。
 
+## 5.1 正式版 v1.0.0（Test 6 R5i）已知问题
+
+2026-12-28 发布的第一个正式版，镜像 SHA-256 `e9ef900ec1f9709c11f14c63ae9d7c4afd6fa3d3dbfe8cd90c6654b79e0ed69b`。发布后不再进行实际功能改动。
+
+1. **流量卡网络频繁跳回 4G**：移动数据会在 4G/5G 间跳变，或从 5G 落回 4G。R5i 的自动重拨和 RAT 0x5c 设置没有消除该问题。
+2. **运营商名称显示与实际卡不符**：界面显示的运营商名称可能和当前实际流量卡不一致；不要只凭界面显示判断当前卡。R5i 的 MCC/MNC 回退不能保证在所有卡上显示正确。
+
+以上是用户实机反馈的已知问题，作为本正式版的发布记录保留；没有继续修改功能。刷机前仍需备份当前 boot/recovery，确认可以回退；没有可靠救援时不要刷入。
+
 ## 6. 当前限制与待验证
 
-- **R5i 尚未实机验证**。需验证：卡一首次连接是否自动重试成功；卡二是否显示“中国电信 / 5G/4G”；`RAT mode readback` 是否从初始值变为 `0x5c`；5G 是否仍频繁落 4G。按 `说明.md` 的 grep 命令取日志。
+- **R5i 已作为首个正式版发布**，但保留两项已知问题：流量卡网络频繁跳回 4G；显示的运营商名称与实际卡不符。没有继续做硬件修复。
 - **5G 掉 4G 的根因未最终确认**。可能是网络重选/覆盖，也可能是模式/频段/NSA 配置；R5i 的 RAT 0x5c 是试验，若更差可用 `echo 0 > /sdcard/AERA/mobile-rat` 关闭对照。
 - **卡二运营商回退只在 MCC/MNC TLV 存在时有效**；若日志是 `operator PLMN unavailable`，需要改用 SIM/telephony DB 或别的 QMI 来源，不能只靠当前映射。
 - **R2 beta3 内核的 Wi-Fi 模块加载未实机确认**；看 `module pack`/`module unavailable`。若模块被拒，需要内核侧兼容或合适模块包，不是简单改 AERA 脚本。
@@ -266,10 +275,10 @@ grep -E 'mobile: (data call interrupted|retry|RAT mode readback|RAT mode prefere
    - workflow 的名称、artifact 名、检查项；
    - 若新增/删除镜像条目，同步 `ramdisk-files.txt` 和 `ramdisk-files.sha256sum`。
 3. 本地：`provider.sh` → `operator` 单测 → `test_switch.py` → `build.py` → `audit.py --mock`，全部通过再推。
-4. 推送：`python3 -B push_checked.py <当前 r5f 头 SHA> "提交信息" <改动的文件...>`；只推明确的文件列表，确认父提交等于远端头，再跑 Actions。
+4. 提交：向 `main` 提交（或从 `main` 开短期分支后合并；不要 force push）。如果复用当时本地的 `push_checked.py`，要先把其中的 `heads/r5f` 改为 `heads/main`；只提交明确的文件列表，确认父提交等于远端头，再跑 Actions。
 5. 等 `Ace6 R5? regression + image` 全绿，下载 artifact 到 `cloud/`，核对 `SHA256SUMS`、AVB、`port.json`、`host.md`/`ui.md`/`image.md` 的 PASS 计数。
 6. 写本版 `说明.md`，更新 `CHANGELOG.md` 和本文的版本表/状态；把云端镜像路径、SHA、Actions 链接、未验证事项写清楚。
-7. 需要保留的镜像另存（私有 Release 或本地）；将更改的文档提交到 `r5f`，需要合入 `main` 时再单独开 PR/合并。
+7. 需要保留的镜像另存（Release 或本地）；将更改的文档和代码提交到 `main`。
 8. 若改 UI/中文源码且要让镜像生效，先确保有自托管 AOSP 构建机，完整编译后再走同样验证；不要声称只有源码测试已经改变镜像界面。
 
 ## 8. 参考

@@ -104,8 +104,9 @@ source hash and a run-specific suffix; later runs restore the newest prefix.
 
 ## Test 6 R-series repack and regression (2026-12)
 
-The `r5f` branch carries a separate, GitHub-hosted workflow for the Test 6
-Ace 6 experiments. It repacks the pinned `R5e.img` base (private release
+The `main` branch carries a separate, GitHub-hosted workflow for the Test 6
+Ace 6 experiments. The former `r5f` working branch was merged into `main` and
+deleted; the workflow keeps its historical `ktm-r5f.yml` file name. It repacks the pinned `R5e.img` base (release
 `ktm-base-r5e`) and rebuilds the cellular provider with the Android NDK; it does
 **not** compile the full AOSP tree. The full source build in
 `build-recovery.yml` still requires a self-hosted runner with `/srv/aera/android16`.
@@ -116,8 +117,11 @@ Ace 6 experiments. It repacks the pinned `R5e.img` base (private release
 - Base release: `ktm-base-r5e` → `R5e.img`
   SHA-256 `a3231f820a12b09236ebdb8edb64b04265eb4567f0c462c859f62f51821ceadd`
 
-Current trial: **Test 6 R5i** (cellular auto-retry, operator MCC/MNC fallback,
-RAT 0x5c readback), hardware-tested status: pending. Known working baselines:
-R5b (auto APN confirmed) and R5h (mostly working, cellular issues reported).
-Do not flash R5c/R5d/R6. Recovery images are not stored in git; Actions
-artifacts expire after 5 days.
+Current official release: **v1.0.0 / Test 6 R5i** (cellular auto-retry, operator
+MCC/MNC fallback, RAT 0x5c readback). Known issues reported on hardware:
+(1) mobile data frequently drops back to 4G, and (2) the displayed operator
+name may not match the actual SIM. These are recorded as known issues; no
+further functional changes are planned. Known working baselines: R5b (auto APN
+confirmed) and R5h (mostly working, cellular issues reported). Do not flash
+R5c/R5d/R6. Recovery images are not stored in git; Actions artifacts expire
+after 5 days.

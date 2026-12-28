@@ -6,6 +6,15 @@ Test 2/3/4/5 的问题与结论见 `docs/Test2-*`、`docs/Test3-说明.md`、`to
 
 ## Test 6
 
+### v1.0.0 — 2026-12-28（首个正式版，对应 Test 6 R5i）
+
+- 镜像 SHA-256：`e9ef900ec1f9709c11f14c63ae9d7c4afd6fa3d3dbfe8cd90c6654b79e0ed69b`
+- Release：<https://github.com/yjysy2004/Ace6-AERA/releases/tag/v1.0.0>
+- **已知问题（发布时保留，之后不再做实际功能改动）**：
+  1. 流量卡网络会在 4G/5G 间频繁跳变，或从 5G 落回 4G；
+  2. 界面显示的运营商名称与当前实际流量卡名称可能不符。
+- 以 R5i 为内容；详细变化和限制见 `docs/Test6-维护记录.md`。
+
 ### R5i — 2026-12-28
 
 - 镜像 SHA-256：`e9ef900ec1f9709c11f14c63ae9d7c4afd6fa3d3dbfe8cd90c6654b79e0ed69b`
@@ -14,7 +23,7 @@ Test 2/3/4/5 的问题与结论见 `docs/Test2-*`、`docs/Test3-说明.md`、`to
 - 保留 R5h 的 R2 beta3 Wi-Fi load-order；保留 R5e 起的 R5b 主程序 + PIE-safe 切卡 APN 钩子。
 - 自动化：240/240 切卡、主机 54/54、LVGL 界面 55/55、镜像审计 9 项。
 - [Actions 运行](https://github.com/yjysy2004/Ace6-AERA/actions/runs/52227684232)
-- 实机：**尚未验证**。
+- 实机：已作为首个正式版发布；已知问题见上。
 
 ### R5h — 2026-12-28
 
@@ -43,7 +52,7 @@ Test 2/3/4/5 的问题与结论见 `docs/Test2-*`、`docs/Test3-说明.md`、`to
 
 - 镜像 SHA-256：`a3231f820a12b09236ebdb8edb64b04265eb4567f0c462c859f62f51821ceadd`
 - 回退到 R5b 主程序（移除 R5c 的切卡/运营商钩子）；provider 内做运营商 UTF-16LE 解码；RAT 默认关闭；补充 `libc++_shared.so`。
-- 该镜像作为私有 Release `ktm-base-r5e` 的 `R5e.img`，供 GitHub 工作流重打包。
+- 该镜像作为 Release `ktm-base-r5e` 的 `R5e.img`，供 GitHub 工作流重打包。
 - 本地审计通过；实机未单独确认。
 
 ### R5d — 2026-12-27（失败，勿用）
