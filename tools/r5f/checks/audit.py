@@ -80,7 +80,9 @@ def wifi():
         except FileNotFoundError:calls=[]
         assert len(calls)==len(rows) and all(x.startswith('insmod ') for x in calls),(len(calls),len(rows),calls[:2])
         assert 'module pack: ./modules/'+r2 in log,log[-500:]
-        assert 'wrote cnss-kiwi fs_ready' in log and (d/'sys/bus/platform/drivers/cnss2/b0000000.qcom,cnss-kiwi/fs_ready').read_text()=='1\n'
+        node=d/'sys/bus/platform/drivers/cnss2/b0000000.qcom,cnss-kiwi/fs_ready'
+        node.chmod(0o600)  # the service itself sets mode 222; restore read access for this assertion
+        assert 'wrote cnss-kiwi fs_ready' in log and node.read_text()=='1\n'
         assert 'ctl.start=aera-cellular' in props and 'ctl.start=aera-wlan-ready' in props
 def prefs():
     script=data('system/bin/aera-mobile-apn-prepare').decode()
