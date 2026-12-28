@@ -47,7 +47,7 @@ with cf.ThreadPoolExecutor(max_workers=3) as pool:
     results=dict(zip(jobs,pool.map(run,jobs)))
 failed=[]
 with open('host.md','w') as report:
-    print('## 主机逻辑测试（不是实机）\n\n仓库源码与 R5e 预编译主程序不是同一次构建。APN、运营商解码使用对应版本源码快照。\n',file=report)
+    print('## 主机逻辑测试（不是实机）\n\n仓库源码与 R5e 预编译主程序不是同一次构建。APN 使用源码快照，运营商解码和 NDK 构建使用同一份头文件。\n',file=report)
     for n,(status,log) in results.items():
         print(status,n,flush=True);print('-',status,n,file=report)
         if status!='PASS':print(log[-2200:]);print('```\n'+(log[-40000:] if n=='chinese_catalog' else log[:900])+'\n```',file=report)

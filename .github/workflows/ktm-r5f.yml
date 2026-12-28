@@ -1,4 +1,4 @@
-name: Ace6 R5f regression + image
+name: Ace6 R5g regression + image
 on:
   workflow_dispatch:
   push:
@@ -37,7 +37,7 @@ jobs:
           retention-days: 5
   ui:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     env:
       CCACHE_DIR: ${{ github.workspace }}/.ccache-ui
       CCACHE_MAXSIZE: 400M
@@ -54,7 +54,8 @@ jobs:
           ref: 626794146201c14eb70e030ae188fcaa6c7d376f
           path: lvgl
           persist-credentials: false
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
+        id: uicache
         with:
           path: .ccache-ui
           key: lvgl-ubuntu24-62679414-${{ hashFiles('aera-core/aeraui/**', 'tools/r5f/checks/ui.py') }}
@@ -63,6 +64,11 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends ccache ninja-build libegl-dev libgles-dev libglvnd-dev libfreetype-dev libpng-dev libjpeg-dev libtinyxml2-dev libjsoncpp-dev libssl-dev zlib1g-dev
           python3 -B tools/r5f/checks/ui.py
+      - uses: actions/cache/save@v4
+        if: always() && steps.uicache.outputs.cache-hit != 'true' && hashFiles('ui-build/ui_check') != ''
+        with:
+          path: .ccache-ui
+          key: ${{ steps.uicache.outputs.cache-primary-key }}
       - if: always()
         run: test ! -f ui.md || cat ui.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
@@ -84,7 +90,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          sparse-checkout: tools/r5f
+          sparse-checkout: |
+            tools/r5f
+            device/oneplus/ktm/mobile_data
+            aera-core/aera_mobile
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -93,6 +102,10 @@ jobs:
       - run: |
           python -m pip install -r tools/r5f/requirements.txt
           python -B tools/r5f/test_switch.py
+      - name: Build and inspect arm64 Android cellular provider
+        run: |
+          bash tools/r5f/provider.sh
+          python -B tools/r5f/checks/verify_provider.py
       - uses: actions/cache@v4
         id: base
         with:
@@ -135,7 +148,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: needs.host.result == 'success' && needs.ui.result == 'success'
         with:
-          name: Ace6-R5f-${{ github.sha }}
+          name: Ace6-R5g-${{ github.sha }}
           path: out/
           compression-level: 0
           retention-days: 5

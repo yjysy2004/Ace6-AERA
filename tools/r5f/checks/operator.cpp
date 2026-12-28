@@ -11,5 +11,11 @@ int main(){
     assert(decode("\xff\xfe"+raw)==pair.second);assert(decode(pair.second)==pair.second);
   }
   assert(decode("").empty());
-  if(decode(std::string("China\0",6))!="China")std::cout<<"WARN: NUL-padded ASCII operator misdecoded\n";
+  for(size_t n : {1,2,15,32}) {
+    std::string pad(n,0);
+    for(auto name:{"China","A","中国联通","中国电信","5G"})assert(decode(name+pad)==name);
+    assert(decode(pad).empty());
+  }
+  assert(!aera::mobile::ValidUtf8((const uint8_t*)"\xc0\x80",2));
+  assert(!aera::mobile::ValidUtf8((const uint8_t*)"\xed\xa0\x80",3));
 }

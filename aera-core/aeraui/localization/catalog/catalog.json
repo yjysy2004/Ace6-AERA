@@ -71911,39 +71911,57 @@
     },
     "SIM PIN verification failed": {
       "en": "SIM PIN verification failed",
-      "de_DE": "SIM-PIN konnte nicht bestätigt werden"
+      "de_DE": "SIM-PIN konnte nicht bestätigt werden",
+      "zh_CN": "SIM PIN 验证失败",
+      "zh_TW": "SIM PIN 驗證失敗"
     },
     "PIN result unknown. Check SIM status before trying again": {
       "en": "PIN result unknown. Check SIM status before trying again",
-      "de_DE": "PIN-Ergebnis unbekannt. Vor einem erneuten Versuch den SIM-Status prüfen"
+      "de_DE": "PIN-Ergebnis unbekannt. Vor einem erneuten Versuch den SIM-Status prüfen",
+      "zh_CN": "PIN 验证结果未知。请先检查 SIM 状态再重试",
+      "zh_TW": "PIN 驗證結果不明。請先檢查 SIM 狀態再重試"
     },
     "Enter a 4 to 8 digit PIN for the selected SIM": {
       "en": "Enter a 4 to 8 digit PIN for the selected SIM",
-      "de_DE": "Die 4- bis 8-stellige PIN der gewählten SIM eingeben"
+      "de_DE": "Die 4- bis 8-stellige PIN der gewählten SIM eingeben",
+      "zh_CN": "请输入所选 SIM 的 4 至 8 位数字 PIN",
+      "zh_TW": "請輸入所選 SIM 的 4 至 8 位數字 PIN"
     },
     "This SIM cannot be identified. Enter its PIN without remembering it": {
       "en": "This SIM cannot be identified. Enter its PIN without remembering it",
-      "de_DE": "Diese SIM kann nicht identifiziert werden. PIN ohne Speichern eingeben"
+      "de_DE": "Diese SIM kann nicht identifiziert werden. PIN ohne Speichern eingeben",
+      "zh_CN": "无法识别此 SIM。请输入 PIN，不要勾选记住 PIN",
+      "zh_TW": "無法識別此 SIM。請輸入 PIN，不要勾選記住 PIN"
     },
     "Wait for the current SIM operation to finish": {
       "en": "Wait for the current SIM operation to finish",
-      "de_DE": "Warte, bis der aktuelle SIM-Vorgang abgeschlossen ist"
+      "de_DE": "Warte, bis der aktuelle SIM-Vorgang abgeschlossen ist",
+      "zh_CN": "请等待当前 SIM 操作完成",
+      "zh_TW": "請等待目前的 SIM 操作完成"
     },
     "Could not forget SIM PIN": {
       "en": "Could not forget SIM PIN",
-      "de_DE": "Gespeicherte SIM-PIN konnte nicht gelöscht werden"
+      "de_DE": "Gespeicherte SIM-PIN konnte nicht gelöscht werden",
+      "zh_CN": "无法清除已保存的 SIM PIN",
+      "zh_TW": "無法清除已儲存的 SIM PIN"
     },
     "PIN request timed out. Check SIM status before trying again": {
       "en": "PIN request timed out. Check SIM status before trying again",
-      "de_DE": "Zeitüberschreitung bei der PIN-Abfrage. Vor einem erneuten Versuch den SIM-Status prüfen"
+      "de_DE": "Zeitüberschreitung bei der PIN-Abfrage. Vor einem erneuten Versuch den SIM-Status prüfen",
+      "zh_CN": "PIN 请求超时。请先检查 SIM 状态再重试",
+      "zh_TW": "PIN 請求逾時。請先檢查 SIM 狀態再重試"
     },
     "SIM state changed. Check the selected SIM and try again": {
       "en": "SIM state changed. Check the selected SIM and try again",
-      "de_DE": "SIM-Status geändert. Gewählte SIM prüfen und erneut versuchen"
+      "de_DE": "SIM-Status geändert. Gewählte SIM prüfen und erneut versuchen",
+      "zh_CN": "SIM 状态已改变。请检查所选 SIM 后重试",
+      "zh_TW": "SIM 狀態已變更。請檢查所選 SIM 後重試"
     },
     "SIM requires PUK. Unlock it in Android": {
       "en": "SIM requires PUK. Unlock it in Android",
-      "de_DE": "SIM benötigt die PUK. Bitte in Android entsperren"
+      "de_DE": "SIM benötigt die PUK. Bitte in Android entsperren",
+      "zh_CN": "此 SIM 需要 PUK。请在 Android 中解锁",
+      "zh_TW": "此 SIM 需要 PUK。請在 Android 中解鎖"
     },
     "Browse fonts": {
       "en": "Browse fonts",
@@ -75024,6 +75042,196 @@
       "vi_VN": "Phân vùng đã chọn",
       "zh_CN": "所选分区",
       "zh_TW": "選取的分割區"
+    },
+    "Mobile data": {
+      "en": "Mobile data",
+      "zh_CN": "移动数据",
+      "zh_TW": "行動數據"
+    },
+    "ADB sideload": {
+      "en": "ADB sideload",
+      "zh_CN": "ADB 旁载",
+      "zh_TW": "ADB 側載"
+    },
+    "Connect Wi-Fi before mounting network storage": {
+      "en": "Connect Wi-Fi before mounting network storage",
+      "zh_CN": "请先连接 Wi-Fi 再挂载网络存储",
+      "zh_TW": "請先連線至 Wi-Fi 再掛載網路儲存空間"
+    },
+    "Choose how AERA signs in to your SFTP server": {
+      "en": "Choose how AERA signs in to your SFTP server",
+      "zh_CN": "选择 AERA 登录 SFTP 服务器的方式",
+      "zh_TW": "選擇 AERA 登入 SFTP 伺服器的方式"
+    },
+    "Share, remote path and domain settings": {
+      "en": "Share, remote path and domain settings",
+      "zh_CN": "共享、远程路径和域设置",
+      "zh_TW": "共用、遠端路徑和網域設定"
+    },
+    "Choose Wi-Fi network": {
+      "en": "Choose Wi-Fi network",
+      "zh_CN": "选择 Wi-Fi 网络",
+      "zh_TW": "選擇 Wi-Fi 網路"
+    },
+    "Select a saved network or enter its SSID manually.": {
+      "en": "Select a saved network or enter its SSID manually.",
+      "zh_CN": "选择已保存的网络，或手动输入 SSID。",
+      "zh_TW": "選擇已儲存的網路，或手動輸入 SSID。"
+    },
+    "No saved networks": {
+      "en": "No saved networks",
+      "zh_CN": "没有已保存的网络",
+      "zh_TW": "沒有已儲存的網路"
+    },
+    "Save a network in Wi-Fi settings, or enter its SSID manually.": {
+      "en": "Save a network in Wi-Fi settings, or enter its SSID manually.",
+      "zh_CN": "请在 Wi-Fi 设置中保存网络，或手动输入 SSID。",
+      "zh_TW": "請在 Wi-Fi 設定中儲存網路，或手動輸入 SSID。"
+    },
+    "Enter SSID manually": {
+      "en": "Enter SSID manually",
+      "zh_CN": "手动输入 SSID",
+      "zh_TW": "手動輸入 SSID"
+    },
+    "Unlock AERA": {
+      "en": "Unlock AERA",
+      "zh_CN": "解锁 AERA",
+      "zh_TW": "解鎖 AERA"
+    },
+    "No selection - the complete archive will be extracted": {
+      "en": "No selection - the complete archive will be extracted",
+      "zh_CN": "未选择任何项目，将解压整个压缩包",
+      "zh_TW": "未選取任何項目，將解壓縮整個壓縮檔"
+    },
+    "%zu selected ZIP items": {
+      "en": "%zu selected ZIP items",
+      "zh_CN": "已选择 %zu 个 ZIP 项目",
+      "zh_TW": "已選取 %zu 個 ZIP 項目"
+    },
+    "%s\n\nThe ZIP will be safely rewritten and verified before the original is replaced.": {
+      "en": "%s\n\nThe ZIP will be safely rewritten and verified before the original is replaced.",
+      "zh_CN": "%s\n\n系统会先安全重写 ZIP 并校验，校验通过后才会替换原文件。",
+      "zh_TW": "%s\n\n系統會先安全重寫 ZIP 並驗證，驗證通過後才會取代原始檔案。"
+    },
+    "%s\n\n%s\n%s\n\n%s\n%s": {
+      "en": "%s\n\n%s\n%s\n\n%s\n%s",
+      "zh_CN": "%s\n\n%s\n%s\n\n%s\n%s",
+      "zh_TW": "%s\n\n%s\n%s\n\n%s\n%s"
+    },
+    "%s checksum": {
+      "en": "%s checksum",
+      "zh_CN": "%s 校验和",
+      "zh_TW": "%s 檢查碼"
+    },
+    "Cannot select": {
+      "en": "Cannot select",
+      "zh_CN": "无法选择",
+      "zh_TW": "無法選取"
+    },
+    "Cannot flash EFI application": {
+      "en": "Cannot flash EFI application",
+      "zh_CN": "无法刷入 EFI 应用程序",
+      "zh_TW": "無法刷入 EFI 應用程式"
+    },
+    "Flash to EFISP?": {
+      "en": "Flash to EFISP?",
+      "zh_CN": "刷入 EFISP？",
+      "zh_TW": "刷入 EFISP？"
+    },
+    "Extract to": {
+      "en": "Extract to",
+      "zh_CN": "解压到",
+      "zh_TW": "解壓縮至"
+    },
+    "Extract here": {
+      "en": "Extract here",
+      "zh_CN": "解压到此处",
+      "zh_TW": "解壓縮至此處"
+    },
+    "Cannot extract archive": {
+      "en": "Cannot extract archive",
+      "zh_CN": "无法解压压缩包",
+      "zh_TW": "無法解壓縮此壓縮檔"
+    },
+    "Cannot open archive": {
+      "en": "Cannot open archive",
+      "zh_CN": "无法打开压缩包",
+      "zh_TW": "無法開啟壓縮檔"
+    },
+    "Archive": {
+      "en": "Archive",
+      "zh_CN": "压缩包",
+      "zh_TW": "壓縮檔"
+    },
+    "Delete from ZIP?": {
+      "en": "Delete from ZIP?",
+      "zh_CN": "从 ZIP 中删除？",
+      "zh_TW": "從 ZIP 中刪除？"
+    },
+    "Checksum unavailable": {
+      "en": "Checksum unavailable",
+      "zh_CN": "无法获取校验和",
+      "zh_TW": "無法取得檢查碼"
+    },
+    "Required staging storage: %s\nAll selected images are extracted and CRC-checked before writing. Written partitions are read back and SHA-256 verified. The active slot will not change.": {
+      "en": "Required staging storage: %s\nAll selected images are extracted and CRC-checked before writing. Written partitions are read back and SHA-256 verified. The active slot will not change.",
+      "zh_CN": "所需暂存空间：%s\n写入前会解压所有选中的镜像并进行 CRC 校验。写入后会回读各分区并进行 SHA-256 校验。当前启动槽不会改变。",
+      "zh_TW": "所需暫存空間：%s\n寫入前會解壓縮所有選取的映像檔並進行 CRC 驗證。寫入後會讀回各分割區並進行 SHA-256 驗證。目前的啟動槽不會變更。"
+    },
+    "Requirements": {
+      "en": "Requirements",
+      "zh_CN": "所需条件",
+      "zh_TW": "必要條件"
+    },
+    "Apply ROM partition layout: Off": {
+      "en": "Apply ROM partition layout: Off",
+      "zh_CN": "应用 ROM 分区布局：关闭",
+      "zh_TW": "套用 ROM 分割區配置：關閉"
+    },
+    "Package incompatible": {
+      "en": "Package incompatible",
+      "zh_CN": "安装包不兼容",
+      "zh_TW": "安裝套件不相容"
+    },
+    "Select ROM images": {
+      "en": "Select ROM images",
+      "zh_CN": "选择 ROM 镜像",
+      "zh_TW": "選取 ROM 映像檔"
+    },
+    "EFISP wipe warning": {
+      "en": "EFISP wipe warning",
+      "zh_CN": "清除 EFISP 警告",
+      "zh_TW": "清除 EFISP 警告"
+    },
+    "ABL status: Unknown": {
+      "en": "ABL status: Unknown",
+      "zh_CN": "ABL 状态：未知",
+      "zh_TW": "ABL 狀態：未知"
+    },
+    "SIM %d": {
+      "en": "SIM %d",
+      "zh_CN": "SIM %d",
+      "zh_TW": "SIM %d"
+    },
+    "Access point name": {
+      "en": "Access point name",
+      "zh_CN": "接入点名称",
+      "zh_TW": "存取點名稱"
+    },
+    "Connect when recovery starts": {
+      "en": "Connect when recovery starts",
+      "zh_CN": "恢复模式启动时连接",
+      "zh_TW": "復原模式啟動時連線"
+    },
+    "FinaSU is installed. Other providers are locked; the FinaSU provider can still be managed.": {
+      "en": "FinaSU is installed. Other providers are locked; the FinaSU provider can still be managed.",
+      "zh_CN": "已安装 FinaSU。其他提供程序已锁定，仍可管理 FinaSU 提供程序。",
+      "zh_TW": "已安裝 FinaSU。其他提供者已鎖定，仍可管理 FinaSU 提供者。"
+    },
+    "%s %s • %s • %s": {
+      "en": "%s %s • %s • %s",
+      "zh_CN": "%s %s • %s • %s",
+      "zh_TW": "%s %s • %s • %s"
     }
   }
 }

@@ -28,6 +28,8 @@
 #include <sstream>
 #include <thread>
 #include <csignal>
+#include <cstdlib>
+#include "operator_name.hpp"
 
 namespace aera::mobile {
 namespace {
@@ -498,7 +500,7 @@ struct Session {
     status["signal_valid"]=valid;status["signal_dbm"]=valid?dbm:0;status["bars"]=bars;
     const auto &operator_info=Field(serving,0x12);
     if(operator_info.size()>=5&&operator_info[4]<=operator_info.size()-5)
-      status["operator"]=std::string(operator_info.begin()+5,operator_info.begin()+5+operator_info[4]);
+      status["operator"]=DecodeOperator(operator_info.data()+5,operator_info[4]);
     SaveLocked();
   }
   void BindSubscription(int subscription) {
@@ -556,8 +558,41 @@ struct Session {
       catch(const std::exception &){Delay(300);}
     }
     if(!found)throw std::runtime_error("The modem did not expose its data services");
-    QmiClient dms(Find(endpoints,2,nase.node));Bytes online;Tlv(online,1,{0});dms.Call(0x2e,online,12,&cancel);
+    QmiClient dms(Find(endpoints,2,nase.node));
     nas=std::make_unique<QmiClient>(nase);
+    // AERA's provider only dials LTE data and never sets the modem RAT mode.
+    // The stock Android RIL configures 5G through NAS Set System Selection
+    // Preference, and the Odin bring-up notes show that setting a mode after
+    // DMS ONLINE can be accepted without taking effect. Request the RAT mode
+    // before DMS ONLINE, then re-assert it after the SIM bind as a fallback.
+    // Default off: R5e is the stable baseline. Set AERA/mobile-rat (or
+    // sys.aera.mobile.rat) to 0x7f/0x5c/0x50 to request a 5G-capable mask.
+    uint16_t rat_mode=0x0000;
+    std::string rat_override=Read("/data/media/0/AERA/mobile-rat",32);
+    if(rat_override.empty()) {
+      char value[PROPERTY_VALUE_MAX]{};
+      if(property_get("sys.aera.mobile.rat",value,"")>0)rat_override=value;
+    }
+    if(!rat_override.empty()) {
+      char *end=nullptr;unsigned long parsed=strtoul(rat_override.c_str(),&end,0);
+      if(end&&*end=='\0'&&parsed<=0x007f)rat_mode=static_cast<uint16_t>(parsed);
+    }
+    auto request_rat_mode=[&](const char *when) {
+      if(!rat_mode) {
+        fprintf(stderr,"mobile: RAT mode preference disabled (%s)\n",when);
+        return;
+      }
+      try {
+        Bytes mode;Put16(mode,rat_mode);
+        Bytes mode_request;Tlv(mode_request,0x11,mode);
+        nas->Call(0x33,mode_request,8,&cancel);
+        fprintf(stderr,"mobile: RAT mode preference 0x%x accepted (%s)\n",rat_mode,when);
+      } catch(const std::exception &error) {
+        fprintf(stderr,"mobile: RAT mode preference 0x%x failed (%s): %s\n",rat_mode,when,error.what());
+      }
+    };
+    request_rat_mode("pre-online");
+    Bytes online;Tlv(online,1,{0});dms.Call(0x2e,online,12,&cancel);
     wds=std::make_unique<QmiClient>(Find(endpoints,1,nase.node));
     if(subscription)BindSubscription(subscription);
     int selected_subscription=subscription;
@@ -571,6 +606,7 @@ struct Session {
     // A default WDS binding (0xff) does not select the subscription whose
     // UIM application we just activated. Bind both clients explicitly.
     if(!subscription)BindSubscription(selected_subscription);
+    request_rat_mode("post-bind");
     {std::lock_guard<std::mutex> lock(state_mutex);
       status["active_subscription"]=selected_subscription;SaveLocked();}
     Phase("registering","Waiting for mobile network registration");

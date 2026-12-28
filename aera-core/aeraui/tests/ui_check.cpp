@@ -4230,12 +4230,17 @@ int main(int argc,char **argv) {
       auto *independent = lv_obj_create(nullptr);
       BuildToolScene(independent, Action::kPreferences, RecordAction, nullptr);
       auto *keep_aera = FindPreferenceEntry(independent, "Keep AERA installed");
-      assert(keep_aera && !Find(independent, "Keep current ABL"));
-      const bool previous = RecoveryPreference(Preference::kPreserveRecovery);
-      lv_obj_send_event(keep_aera, LV_EVENT_CLICKED, nullptr);
-      assert(RecoveryPreference(Preference::kPreserveRecovery) != previous);
-      lv_obj_send_event(keep_aera, LV_EVENT_CLICKED, nullptr);
-      assert(RecoveryPreference(Preference::kPreserveRecovery) == previous);
+      assert(!Find(independent, "Keep current ABL"));
+      assert((keep_aera != nullptr) == supported);
+      if (supported) {
+        const bool previous = RecoveryPreference(Preference::kPreserveRecovery);
+        lv_obj_send_event(keep_aera, LV_EVENT_CLICKED, nullptr);
+        assert(RecoveryPreference(Preference::kPreserveRecovery) != previous);
+        lv_obj_send_event(keep_aera, LV_EVENT_CLICKED, nullptr);
+        assert(RecoveryPreference(Preference::kPreserveRecovery) == previous);
+      } else {
+        assert(!FindLabel(independent, "Keep AERA installed"));
+      }
       lv_obj_delete(independent);
     }
     preservation_supported = true;
@@ -4412,18 +4417,22 @@ int main(int argc,char **argv) {
   auto *web = lv_obj_create(nullptr); BuildWebScene(web, RecordAction, nullptr, -1, -1, false);
   lv_screen_load(web); Tick();
   auto *web_input = FindType(web, &lv_textarea_class); assert(web_input);
-  AssertVisibleCaret(web_input);
+  assert(lv_obj_get_style_border_opa(web_input, LV_PART_CURSOR) == LV_OPA_TRANSP);
   auto *web_keyboard = FindType(web, &lv_keyboard_class); assert(web_keyboard);
   // Browser surfaces are gesture-first and no longer contain the recovery dock.
   assert(!Find(web, "Menu"));
   assert(lv_obj_has_flag(web_keyboard, LV_OBJ_FLAG_HIDDEN));
   lv_obj_send_event(web_input, LV_EVENT_CLICKED, nullptr);
   assert(!lv_obj_has_flag(web_keyboard, LV_OBJ_FLAG_HIDDEN));
+  assert(lv_keyboard_get_textarea(web_keyboard) == web_input);
+  AssertVisibleCaret(web_input);
   Tick(); save("/tmp/aera-browser-keyboard-host.png");
   lv_textarea_set_text(web_input, "example.org");
   const int before_browser_go = callback_count;
   lv_obj_send_event(web_keyboard, LV_EVENT_READY, nullptr);
   assert(lv_obj_has_flag(web_keyboard, LV_OBJ_FLAG_HIDDEN));
+  assert(lv_keyboard_get_textarea(web_keyboard) == nullptr);
+  assert(lv_obj_get_style_border_opa(web_input, LV_PART_CURSOR) == LV_OPA_TRANSP);
   assert(!strcmp(lv_textarea_get_text(web_input), "https://example.org"));
   assert(Find(web, "Browsing unavailable"));
   assert(callback_count == before_browser_go); // Never starts a recovery job.

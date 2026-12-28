@@ -4,7 +4,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from r5f.image import parse,ramdisk,sha
 from switch import CALL,CAVE,CODE,BRANCH,ORIGINAL
 if not __debug__:raise RuntimeError('assertions required')
-img=Path(sys.argv[1]).read_bytes();e=parse(ramdisk(img));failed=[];lines=['## R5f 镜像检查','',f'SHA-256 `{sha(img)}` · {len(e)} 个条目。文件和配置检查不代表硬件已通过。','']
+img=Path(sys.argv[1]).read_bytes();e=parse(ramdisk(img));failed=[];lines=['## R5g 镜像检查','',f'SHA-256 `{sha(img)}` · {len(e)} 个条目。文件和配置检查不代表硬件已通过。','']
 def data(k):return e[k][1]
 def check(label,func):
     try:func();lines.append('- PASS '+label)
@@ -19,7 +19,9 @@ def hook():
     assert b[ORIGINAL:ORIGINAL+4].hex()=='ff0307d1' and b[0x89bae0:0x89bae4].hex()=='97e9f997'
     assert struct.unpack_from('<QQ',b,0x108)==(CAVE+len(CODE)-0x5b4000,)*2
     assert sha(data('system/bin/aera-mobile-apn'))=='730c23e7027514f0ae5d158a7ba501f016ad903ec750c02dd17ad27406396c1a'
-    assert sha(data('system/bin/aera-cellular-provider'))=='847403b1b72ea87efa961ba338e5f7bc111440d8ca9730d3ba70d3a0ce65196a'
+    provider=data('system/bin/aera-cellular-provider')
+    assert provider==Path('provider-out/provider').read_bytes() and sha(provider)!='847403b1b72ea87efa961ba338e5f7bc111440d8ca9730d3ba70d3a0ce65196a'
+    lines.append('- provider SHA-256 `'+sha(provider)+'`；使用本次 NDK 编译结果。UI 主程序仍来自 R5e 加切卡补丁。')
 def elf(names):
     for name in names.split():
         k='system/bin/'+name;v=data(k);assert stat.S_ISREG(e[k][0][1]) and e[k][0][1]&0o111,k
