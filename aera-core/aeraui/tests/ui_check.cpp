@@ -4634,7 +4634,10 @@ int main(int argc,char **argv) {
   JobRequest install_request; install_request.job=Job::kInstall; install_request.title="Install AERA Update";
   auto installing=BuildJobScene(install_job,install_request,[](Action,void*){},nullptr);
   lv_screen_load(install_job); RefreshOperationScene(installing); Tick();
-  assert(Find(install_job,"Installing"));
+  assert(Find(install_job,"Writing AERA recovery"));
+  assert(!strcmp(lv_label_get_text(installing.percent), "0%"));
+  recovery_progress=38; RefreshOperationScene(installing); Tick();
+  assert(!strcmp(lv_label_get_text(installing.percent), "38%"));
   assert(Find(install_job,"Installing AERA to slot _a..."));
   assert(Find(install_job,"Preparing recovery update...\nInstalling AERA to slot _a..."));
   lv_screen_load(screen); lv_obj_delete(install_job);
