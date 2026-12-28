@@ -61,7 +61,7 @@ jobs:
           restore-keys: lvgl-ubuntu24-62679414-
       - run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends ccache ninja-build libfreetype-dev libpng-dev libjpeg-dev libtinyxml2-dev libjsoncpp-dev libssl-dev zlib1g-dev
+          sudo apt-get install -y --no-install-recommends ccache ninja-build libegl-dev libgles-dev libglvnd-dev libfreetype-dev libpng-dev libjpeg-dev libtinyxml2-dev libjsoncpp-dev libssl-dev zlib1g-dev
           python3 -B tools/r5f/checks/ui.py
       - if: always()
         run: test ! -f ui.md || cat ui.md >> "$GITHUB_STEP_SUMMARY"
@@ -126,12 +126,14 @@ jobs:
         with:
           name: ui-report
           path: out/
+      - name: Explain blocked publication
+        if: needs.host.result != 'success' || needs.ui.result != 'success'
+        run: echo '未发布镜像：主机或 UI 测试未通过。请查看对应报告。' >> "$GITHUB_STEP_SUMMARY"
       - name: Include reports in image download
-        run: |
-          test "${{ needs.host.result }}" = success
-          test "${{ needs.ui.result }}" = success
-          cp image.md out/
+        if: needs.host.result == 'success' && needs.ui.result == 'success'
+        run: cp image.md out/
       - uses: actions/upload-artifact@v4
+        if: needs.host.result == 'success' && needs.ui.result == 'success'
         with:
           name: Ace6-R5f-${{ github.sha }}
           path: out/
