@@ -26,7 +26,6 @@
 #
 
 import /init.recovery.wifi.rc
-import /init.recovery.ktm-touch.rc
 import /init.recovery.fingerprint.rc
 
 on early-init
