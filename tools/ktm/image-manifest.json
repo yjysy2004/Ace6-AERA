@@ -1,7 +1,7 @@
 {
-  "name": "Test7-R5i-uwu",
-  "version": "v1.1.0-uwu",
-  "description": "Test 7 UwU variant: Test6-R5i network stack + UwU Android 37 ODM HBP5 touch stack; UwU own libs; separate from R2 variant.",
+  "name": "Test7-R5i-combined",
+  "version": "v1.1.0-combined",
+  "description": "Test 7 single recovery for R2/stock and UwU: both ODM HBP5 touch stacks auto-selected by kernel; dynamic network modules; automatic SIM APN retained; other network/CJK reverted; FinaSU 2.3.0.",
   "base": {
     "release": "ktm-base-r5e",
     "asset": "R5e.img",
@@ -13,16 +13,11 @@
     "partition": "recovery",
     "avb_algorithm": "NONE",
     "avb_rollback_index": 1,
-    "fingerprint": "aera/ktm/ktm:16/BP2A.250605.031.A2/Test7-R5i-uwu:eng/test-keys"
-  },
-  "shim": {
-    "path": "system/bin/recovery",
-    "script": "tools/ktm/sim_apn_shim.py",
-    "base_sha256": "4360dda5f362c1ac0ad60fd00e8887b53120604ddbc693d659265d6c3c4b0aef"
+    "fingerprint": "aera/ktm/ktm:16/BP2A.250605.031.A2/Test7-R5i-combined:eng/test-keys"
   },
   "label": {
     "path": "system/etc/ktm-port.txt",
-    "text": "PLQ110 / OnePlus Ace 6 / ktm: Test 7 R5i-uwu (UwU recovery variant) LZ4.\nBase: R5e + Test6-R5i network/APN stack; touch: UwU Android 37 ODM HBP5 stack (own libs, libtinyxml2-v34) with old ktm-touch files retained as in UwU image.\nDistribution: UwU variant; R2/stock variant is built separately with stock ODM touch and reverted network overlays.\nRoot manager: BakaSU, FinaSU 2.2.1, SukiSU Ultra. No kernel; installed vendor_dlkm/system_dlkm/firmware used; not hardware-tested.\n"
+    "text": "PLQ110 / OnePlus Ace 6 / ktm: Test 7 R5i-combined (single recovery for R2/stock and UwU) LZ4.\nTouch: both ODM HBP5 stacks carried; early-init selector picks UwU Android 37 stack on UwU kernel (\"uwu\" in osrelease), stock ODM stack otherwise; old ktm-touch stack removed.\nNetwork: dynamic modules from installed vendor_dlkm/system_dlkm; R2/ge106/UwU load-orders retained; automatic SIM-switch APN kept; Chinese operator mapping and other network overlays reverted to base R5e.\nRoot manager: BakaSU, FinaSU 2.3.0, SukiSU Ultra. No kernel; installed partitions used; not hardware-tested.\n"
   },
   "kernel": {
     "package": "Ace6-R2-daily-root-beta3-AnyKernel3.zip",
@@ -31,64 +26,9 @@
   },
   "overlay": [
     {
-      "path": "system/bin/aera-cellular-provider",
-      "source": "build/native/aera-cellular-provider",
-      "mode": "0755"
-    },
-    {
-      "path": "system/bin/aera-mobile-apn",
-      "source": "build/native/aera-mobile-apn",
-      "mode": "0755"
-    },
-    {
-      "path": "system/bin/aera-mobile-apn-prepare",
-      "source": "device/oneplus/ktm/recovery/root/system/bin/aera-mobile-apn-prepare",
-      "mode": "0755"
-    },
-    {
-      "path": "system/bin/aera-wifi-prepare",
-      "source": "device/oneplus/ktm/recovery/root/system/bin/aera-wifi-prepare",
-      "mode": "0755"
-    },
-    {
-      "path": "system/bin/aera-cellular-launch",
-      "source": "device/oneplus/ktm/recovery/root/system/bin/aera-cellular-launch",
-      "mode": "0755"
-    },
-    {
-      "path": "system/bin/aera-slot-mounts",
-      "source": "device/oneplus/ktm/recovery/root/system/bin/aera-slot-mounts",
-      "mode": "0644"
-    },
-    {
-      "path": "system/bin/aera-wlan-wait",
-      "source": "device/oneplus/ktm/recovery/root/system/bin/aera-wlan-wait",
-      "mode": "0644"
-    },
-    {
-      "path": "vendor/aera-network/modules/6.6.118-android15-8-ge10635625ae9-abogki577807702-4k/load-order.txt",
-      "source": "device/oneplus/ktm/recovery/root/vendor/aera-network/modules/6.6.118-android15-8-ge10635625ae9-abogki577807702-4k/load-order.txt",
-      "mode": "0644"
-    },
-    {
-      "path": "vendor/aera-network/modules/6.6.142-android15-8-4k-uwu/load-order.txt",
-      "source": "device/oneplus/ktm/recovery/root/vendor/aera-network/modules/6.6.142-android15-8-4k-uwu/load-order.txt",
-      "mode": "0644"
-    },
-    {
-      "path": "vendor/aera-network/modules/6.6.118-android15-8-ace6-r2-daily-root-4k/load-order.txt",
-      "source": "device/oneplus/ktm/recovery/root/vendor/aera-network/modules/6.6.118-android15-8-ace6-r2-daily-root-4k/load-order.txt",
-      "mode": "0644"
-    },
-    {
       "path": "init.recovery.qcom.rc",
       "source": "device/oneplus/ktm/recovery/root/init.recovery.qcom.rc",
       "mode": "0644"
-    },
-    {
-      "path": "system/bin/aera-touch-debug.sh",
-      "source": "device/oneplus/ktm/recovery/root/system/bin/aera-touch-debug.sh",
-      "mode": "0755"
     },
     {
       "path": "vendor/odm/bin/hw/vendor-oplus-hardware-touch-V2-hbp5-service",
@@ -101,23 +41,8 @@
       "mode": "0644"
     },
     {
-      "path": "vendor/odm/lib64/libtinyxml2-v34.so",
-      "source": "device/oneplus/ktm/recovery/root/vendor/odm/lib64/libtinyxml2-v34.so",
-      "mode": "0644"
-    },
-    {
-      "path": "vendor/lib64/libtinyxml2-v34.so",
-      "source": "device/oneplus/ktm/recovery/root/vendor/lib64/libtinyxml2-v34.so",
-      "mode": "0644"
-    },
-    {
       "path": "vendor/odm/lib64/vendor.oplus.hardware.touch-V2-ndk.so",
       "source": "device/oneplus/ktm/recovery/root/vendor/odm/lib64/vendor.oplus.hardware.touch-V2-ndk.so",
-      "mode": "0644"
-    },
-    {
-      "path": "vendor/lib64/vendor.oplus.hardware.touch-V2-ndk.so",
-      "source": "device/oneplus/ktm/recovery/root/vendor/lib64/vendor.oplus.hardware.touch-V2-ndk.so",
       "mode": "0644"
     },
     {
@@ -126,9 +51,175 @@
       "mode": "0644"
     },
     {
+      "path": "vendor/lib64/vendor.oplus.hardware.touch-V2-ndk.so",
+      "source": "device/oneplus/ktm/recovery/root/vendor/lib64/vendor.oplus.hardware.touch-V2-ndk.so",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/lib64/libolc_vnd.so",
+      "source": "device/oneplus/ktm/recovery/root/vendor/lib64/libolc_vnd.so",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/lib64/libtinyxml2.so",
+      "source": "device/oneplus/ktm/recovery/root/vendor/lib64/libtinyxml2.so",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/lib64/libunwindstack.so",
+      "source": "device/oneplus/ktm/recovery/root/vendor/lib64/libunwindstack.so",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/firmware/tp/ktm/GloveDetect.tflite",
+      "source": "device/oneplus/ktm/recovery/root/vendor/firmware/tp/ktm/GloveDetect.tflite",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/firmware/tp/ktm/libIfp.so",
+      "source": "device/oneplus/ktm/recovery/root/vendor/firmware/tp/ktm/libIfp.so",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/firmware/tp/ktm/libaifilm.so",
+      "source": "device/oneplus/ktm/recovery/root/vendor/firmware/tp/ktm/libaifilm.so",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/firmware/tp/ktm/libpostalgo.so",
+      "source": "device/oneplus/ktm/recovery/root/vendor/firmware/tp/ktm/libpostalgo.so",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/firmware/tp/ktm/libprealgo.so",
+      "source": "device/oneplus/ktm/recovery/root/vendor/firmware/tp/ktm/libprealgo.so",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/firmware/tp/ktm/libs3910.so",
+      "source": "device/oneplus/ktm/recovery/root/vendor/firmware/tp/ktm/libs3910.so",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/firmware/tp/ktm/libsynaHal.so",
+      "source": "device/oneplus/ktm/recovery/root/vendor/firmware/tp/ktm/libsynaHal.so",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/firmware/tp/ktm/main_synaptics-s3910_tianma_aging_limit.csv",
+      "source": "device/oneplus/ktm/recovery/root/vendor/firmware/tp/ktm/main_synaptics-s3910_tianma_aging_limit.csv",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/firmware/tp/ktm/main_synaptics-s3910_tianma_limit.csv",
+      "source": "device/oneplus/ktm/recovery/root/vendor/firmware/tp/ktm/main_synaptics-s3910_tianma_limit.csv",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/firmware/tp/ktm/model.tflite",
+      "source": "device/oneplus/ktm/recovery/root/vendor/firmware/tp/ktm/model.tflite",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/firmware/tp/ktm/vnd_algo_config_main.xml",
+      "source": "device/oneplus/ktm/recovery/root/vendor/firmware/tp/ktm/vnd_algo_config_main.xml",
+      "mode": "0644"
+    },
+    {
       "path": "vendor/firmware/tp/ktm/vnd_custom_config_main.xml",
       "source": "device/oneplus/ktm/recovery/root/vendor/firmware/tp/ktm/vnd_custom_config_main.xml",
       "mode": "0644"
+    },
+    {
+      "path": "vendor/firmware/tp/ktm/vnd_edge_touch_config_main.xml",
+      "source": "device/oneplus/ktm/recovery/root/vendor/firmware/tp/ktm/vnd_edge_touch_config_main.xml",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/firmware/tp/ktm/vnd_touch_project_config.xml",
+      "source": "device/oneplus/ktm/recovery/root/vendor/firmware/tp/ktm/vnd_touch_project_config.xml",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/firmware/tp/ktm/vnd_touch_scene_config_main.xml",
+      "source": "device/oneplus/ktm/recovery/root/vendor/firmware/tp/ktm/vnd_touch_scene_config_main.xml",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/firmware/tp/ktm/vnd_tp_fw_main.bin",
+      "source": "device/oneplus/ktm/recovery/root/vendor/firmware/tp/ktm/vnd_tp_fw_main.bin",
+      "mode": "0644"
+    },
+    {
+      "path": "system/bin/aera-mobile-apn",
+      "source": "build/native/aera-mobile-apn",
+      "mode": "0755"
+    },
+    {
+      "path": "system/bin/aera-mobile-apn-prepare",
+      "source": "device/oneplus/ktm/recovery/root/system/bin/aera-mobile-apn-prepare",
+      "mode": "0755"
+    },
+    {
+      "path": "vendor/aera-network/modules/6.6.118-android15-8-ace6-r2-daily-root-4k/load-order.txt",
+      "source": "device/oneplus/ktm/recovery/root/vendor/aera-network/modules/6.6.118-android15-8-ace6-r2-daily-root-4k/load-order.txt",
+      "mode": "0644"
+    },
+    {
+      "path": "sbin/ksud-fina",
+      "source": "device/oneplus/ktm/recovery/root/sbin/ksud-fina",
+      "mode": "0755"
+    },
+    {
+      "path": "sbin/ksud-baka",
+      "source": "device/oneplus/ktm/recovery/root/sbin/ksud-baka",
+      "mode": "0755"
+    },
+    {
+      "path": "system/bin/aera-touch-select.sh",
+      "source": "device/oneplus/ktm/recovery/root/system/bin/aera-touch-select.sh",
+      "mode": "0755"
+    },
+    {
+      "path": "vendor/aera-touch-uwu/bin/hw/vendor-oplus-hardware-touch-V2-hbp5-service",
+      "source": "device/oneplus/ktm/recovery/root/vendor/aera-touch-uwu/bin/hw/vendor-oplus-hardware-touch-V2-hbp5-service",
+      "mode": "0755"
+    },
+    {
+      "path": "vendor/aera-touch-uwu/lib64/vendor.oplus.hardware.touch-V2-ndk.so",
+      "source": "device/oneplus/ktm/recovery/root/vendor/aera-touch-uwu/lib64/vendor.oplus.hardware.touch-V2-ndk.so",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/aera-touch-uwu/lib64/libolc_vnd.so",
+      "source": "device/oneplus/ktm/recovery/root/vendor/aera-touch-uwu/lib64/libolc_vnd.so",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/aera-touch-uwu/lib64/libtinyxml2-v34.so",
+      "source": "device/oneplus/ktm/recovery/root/vendor/aera-touch-uwu/lib64/libtinyxml2-v34.so",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/aera-touch-uwu/firmware/vnd_custom_config_main.xml",
+      "source": "device/oneplus/ktm/recovery/root/vendor/aera-touch-uwu/firmware/vnd_custom_config_main.xml",
+      "mode": "0644"
     }
-  ]
+  ],
+  "remove": [
+    "init.recovery.ktm-touch.rc",
+    "vendor/bin/ktm-touchDaemon",
+    "vendor/bin/touchDaemon",
+    "vendor/bin/hw/vendor-oplus-hardware-touch-V2-service",
+    "vendor/bin/hw/vendor-oplus-hardware-touch-V2-hbp5-service",
+    "vendor/lib64/ktm-touch/vendor.oplus.hardware.touch-V1-ndk.so",
+    "vendor/lib64/ktm-touch/vendor.oplus.hardware.touch-V2-ndk.so",
+    "vendor/lib64/ktm-touch",
+    "vendor/lib64/vendor.oplus.hardware.touch-V1-ndk.so"
+  ],
+  "shim": {
+    "path": "system/bin/recovery",
+    "script": "tools/ktm/sim_apn_shim.py",
+    "base_sha256": "4360dda5f362c1ac0ad60fd00e8887b53120604ddbc693d659265d6c3c4b0aef"
+  }
 }

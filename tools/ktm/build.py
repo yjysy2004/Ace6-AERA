@@ -95,17 +95,22 @@ def build():
             "size": len(data),
         }
 
-    shim = manifest["shim"]
-    main_path = shim["path"]
-    require(main_path in entries and stat.S_ISREG(entries[main_path][0][1]), "missing recovery binary")
-    require(sha(entries[main_path][1]) == shim["base_sha256"], "unexpected base recovery binary")
-    put_file(main_path, sim_apn_shim.patch(entries[main_path][1]))
-    components[main_path] = {
-        "source": shim["script"],
-        "base_sha256": shim["base_sha256"],
-        "sha256": sha(entries[main_path][1]),
-        "kind": "binary shim",
-    }
+    removed = []
+    for path in manifest.get("remove", []):
+        require(path in entries, "missing removal target: " + path)
+        removed.append({"path": path, "base_sha256": sha(entries[path][1])})
+        del entries[path]
+
+    shim = manifest.get("shim")
+    if shim:
+        main_path = shim["path"]
+        require(main_path in entries and stat.S_ISREG(entries[main_path][0][1]), "missing recovery binary")
+        require(sha(entries[main_path][1]) == shim["base_sha256"], "unexpected base recovery binary")
+        put_file(main_path, sim_apn_shim.patch(entries[main_path][1]))
+        components[main_path] = {
+            "source": shim["script"], "base_sha256": shim["base_sha256"],
+            "sha256": sha(entries[main_path][1]), "kind": "binary shim",
+        }
 
     label = manifest["label"]
     put_file(label["path"], label["text"].encode("utf-8"), 0o644)
@@ -122,13 +127,14 @@ def build():
     )
 
     allowed = {item["path"] for item in manifest["overlay"]}
-    allowed.update({shim["path"], label["path"], *LISTS})
+    allowed.update(manifest.get("remove", []))
+    if manifest.get("shim"):
+        allowed.add(manifest["shim"]["path"])
+    allowed.update({label["path"], *LISTS})
     allowed.update(k for k in entries if k not in original and stat.S_ISDIR(entries[k][0][1]))
     changes = sorted(k for k in entries.keys() | original.keys() if entries.get(k) != original.get(k))
     unexpected = [k for k in changes if k not in allowed]
     require(not unexpected, "unexpected ramdisk changes: " + repr(unexpected))
-    require(components[main_path]["sha256"] == sha(entries[main_path][1]), "shim not applied")
-
     raw = pack(entries)
     compressed = roundtrip(raw, 12)
     del raw
@@ -152,7 +158,6 @@ def build():
     require(len(final) == len(base) and final.startswith(unsigned), "image layout changed")
     require(parse(ramdisk(final)) == entries, "ramdisk verification failed")
 
-    require(sha(entries["system/bin/aera-cellular-provider"][1]) == components["system/bin/aera-cellular-provider"]["sha256"], "provider not applied")
     info = {
         "name": manifest["name"],
         "version": manifest["version"],
@@ -163,9 +168,9 @@ def build():
         "headroom": limit - len(unsigned),
         "ui_source_rebuilt": False,
         "hardware_tested": False,
-        "provider_sha256": components["system/bin/aera-cellular-provider"]["sha256"],
+        "removed": removed,
+        "recovery_sha256": sha(entries["system/bin/recovery"][1]),
         "apn_helper_sha256": components["system/bin/aera-mobile-apn"]["sha256"],
-        "recovery_sha256": components[shim["path"]]["sha256"],
         "kernel": manifest["kernel"],
         "components": components,
         "changes": changes,

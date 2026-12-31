@@ -79,13 +79,13 @@
       "id": "finasu",
       "name": "FinaSU",
       "repository": "LyraVoid/FinaSU",
-      "version": "v2.2.1",
+      "version": "v2.3.0",
       "assets": [
         {
           "kmi": "android15-6.6",
           "name": "aarch64_android15-6.6_kernelsu.ko",
-          "size": 578296,
-          "sha256": "c97a866e411f0908645b59d8b84c1cef9dd56cedd72898a56b0fa09296591d70",
+          "size": 579648,
+          "sha256": "c34c4336f5ccdc506088067476a53fac45ba6f11b1f920ffcc411d631031d35f",
           "archive": false
         }
       ]

@@ -1,6 +1,6 @@
 from pathlib import Path
 import concurrent.futures as cf,subprocess as sp,sys,os,tempfile
-root=Path.cwd(); ui=root/'aera-core/aeraui'; tests=ui/'tests'; mobile=root/'device/oneplus/ktm/mobile_data/tests'; here=Path(__file__).resolve().parent
+root=Path.cwd(); ui=root/'aera-core/aeraui'; tests=ui/'tests'; here=Path(__file__).resolve().parent
 jobs={}
 def add(name,*args):jobs[name]=list(map(str,args))
 for n in '''wifi_network wifi_dhcp wifi_ip_config public_ip home_layout hardware_keys operation_affinity aera_log_history edge_swipe plugin_download splash_layout root_module_assets display_transform plugin_clipboard plugin_descriptor backup_cancel kernel_kmi image_targets temperature_reader shared_storage plugin_text_input telegram_session_storage font_staging app_vault_progress custom_font_storage'''.split():add(n,tests/(n+'_test.cpp'))
@@ -16,12 +16,11 @@ for n,extra in {
  'console_command':'features/plugins/console_commands.cpp'}.items():add(n,tests/(n+'_test.cpp'),*(ui/k for k in extra.split()))
 jobs['plugin_download']+=['-Wl,--wrap=execv']
 jobs['smb_browser']+=['-Wl,--wrap=posix_spawn'];jobs['pc_storage']+=['-DAERA_PC_HOST_TEST=1']
-for n in ['sim','modem_features','oem_miscinfo']:add(n,mobile/(n+'_test.cpp'))
+add('apn',root/'device/oneplus/ktm/mobile_data/aera_mobile_apn.c')
 for flag in ['0','1']:
     add('mobile_'+flag,tests/'mobile_data_flag_test.cpp','-DAERA_ENABLE_MOBILE_DATA='+flag,'-DEXPECT_MOBILE_DATA='+flag)
     add('root_'+flag,tests/'root_manager_flag_test.cpp','-DAERA_ENABLE_ROOT_MANAGER='+flag,'-DEXPECT_ROOT_ENABLED='+flag)
 add('touch',tests/'touch_input_test.cpp','-DBUILD_TWRPTAR_MAIN','-DTW_NO_HAPTICS')
-add('operator',here/'operator.cpp');add('apn',root/'device/oneplus/ktm/mobile_data/aera_mobile_apn.c')
 for n in ['partition_preservation','boot_slot_capability','framebuffer_ownership','adb_shutdown','chinese_catalog']:add(n,tests/(n+'_test.py'))
 incs=['-I'+str(ui/k) for k in ['.','include','features','features/files','core','components','..','../minuitwrp/include','../twrpinstall/include']]
 def run(n):
@@ -47,7 +46,7 @@ with cf.ThreadPoolExecutor(max_workers=3) as pool:
     results=dict(zip(jobs,pool.map(run,jobs)))
 failed=[]
 with open('host.md','w') as report:
-    print('## 主机逻辑测试（不是实机）\n\nAPN 助手、provider、脚本来自仓库源码；recovery 主程序来自固定 R5e 底包加单一 shim。\n',file=report)
+    print('## 主机逻辑测试（不是实机）\n\n自动切卡 APN shim/助手保留；运营商中文映射和其他网络覆盖已回退到底包 R5e。\n',file=report)
     for n,(status,log) in results.items():
         print(status,n,flush=True);print('-',status,n,file=report)
         if status!='PASS':print(log[-2200:]);print('```\n'+(log[-40000:] if n=='chinese_catalog' else log[:900])+'\n```',file=report)

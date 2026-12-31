@@ -8,6 +8,8 @@ coexistence patch/assets, the network pack, and the build scripts used for
 the local experiments.
 
 ## Current source state
+> **2026-12-31 更新（Test7-R5i-combined）**：合并 rec 分支 `rec-combined`：一个镜像同时带原厂 ODM HBP5 与 uwu Android 37 触摸栈，按内核自动选择（`osrelease` 含 `uwu` 用 uwu 栈）；旧触摸栈删除；网络动态读取；自动切卡 APN 保留，运营商中文映射和其他网络覆盖回退到底包 R5e；FinaSU 2.3.0。详见 `CHANGELOG.md`。
+
 
 - AERA core: `1cabc50919d2587ba986f679f946f52963130fc1` (source snapshot).
 - Device tree: current `device/oneplus/ktm` from `work2`.
@@ -17,8 +19,7 @@ the local experiments.
 - The FinaSU coexistence guard is included in the core source. When FinaSU
   is installed, other providers are locked but the FinaSU provider itself
   remains selectable and manageable.
-- FinaSU provider assets are 2.2.1; the 2.2.0 APK/ksud/ksuinit/LKM are kept
-  under `assets/finasu/2.2.0/`.
+- FinaSU provider assets are 2.3.0; old 2.2.x assets were removed from the active bundle.
 - BakaSU's upstream release does not publish LKM assets. The pinned
   `v1.0.0` LKM is built by `build-bakasu-lkm.yml` and committed under
   `aera-core/prebuilt/aera/root/bakasu/`; its `ksud` is extracted from the
