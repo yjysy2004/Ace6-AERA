@@ -26,7 +26,6 @@
 #
 
 import /init.recovery.wifi.rc
-import /init.recovery.ktm-touch.rc
 import /init.recovery.fingerprint.rc
 
 on early-init
@@ -156,3 +155,25 @@ on property:vendor.sys.listeners.registered=true && property:vendor.aera.crypto.
 # crypto.ready is a platform property: keep its trigger in the root init context.
 on property:crypto.ready=1
     start aera-crypto-prepare
+
+
+on property:post.decrypt.modules=true
+    start aera-mobile-apn-prepare
+
+service aera-mobile-apn-prepare /system/bin/sh /system/bin/aera-mobile-apn-prepare
+    oneshot
+    user root
+    group root system
+    seclabel u:r:recovery:s0
+
+
+# AERA touch diagnostics: write to unencrypted /metadata for post-reboot retrieval.
+service aera-touch-debug /system/bin/sh /system/bin/aera-touch-debug.sh
+    class main
+    user root
+    group root
+    oneshot
+    seclabel u:r:recovery:s0
+
+on boot
+    start aera-touch-debug

@@ -1,7 +1,7 @@
 {
-  "name": "Test6-R5i-arch",
-  "version": "v1.0.0-arch",
-  "description": "Test 6 R5i architecture cleanup: pinned R5e base, source-built overlays, one recovery shim",
+  "name": "Test7-R5i-uwu",
+  "version": "v1.1.0-uwu",
+  "description": "Test 7 UwU variant: Test6-R5i network stack + UwU Android 37 ODM HBP5 touch stack; UwU own libs; separate from R2 variant.",
   "base": {
     "release": "ktm-base-r5e",
     "asset": "R5e.img",
@@ -13,7 +13,7 @@
     "partition": "recovery",
     "avb_algorithm": "NONE",
     "avb_rollback_index": 1,
-    "fingerprint": "aera/ktm/ktm:16/BP2A.250605.031.A2/Test6-R5i-arch:eng/test-keys"
+    "fingerprint": "aera/ktm/ktm:16/BP2A.250605.031.A2/Test7-R5i-uwu:eng/test-keys"
   },
   "shim": {
     "path": "system/bin/recovery",
@@ -22,7 +22,7 @@
   },
   "label": {
     "path": "system/etc/ktm-port.txt",
-    "text": "PLQ110 / OnePlus Ace 6 / ktm: unofficial binary port Test 6 R5i-arch LZ4.\nBase: Test 3 network/i18n + Test 2 FBE cryptofix + three-provider SFB.\nRoot manager: BakaSU, FinaSU 2.2.1, SukiSU Ultra.\nNetwork: no bundled modules; reads installed vendor_dlkm/system_dlkm at runtime.\nFirmware: installed /firmware plus retained ODM BDF fallback; no bundled modem firmware.\nNo kernel is included. ZSTD replaced by LZ4. Not hardware-tested.\nActive slot only; automatic mounts after decryption.\nAutomatic APN: read-only SIM table probe after decrypt; manual APN takes priority.\nAutomatic APN: all siminfo rows, carrier/display-name fallback; prefill mobile_apn before AERA loads preferences.\nR5i: retries transient data calls (CM_UE_RAT_CHANGE); operator name falls back to MCC/MNC; RAT mode 0x5c with readback; R2 beta3 load-order kept. Untested on hardware.\nArchitecture: pinned R5e base + source-built provider/APN helper + source scripts/load-order + one recovery shim. Not a release image.\n"
+    "text": "PLQ110 / OnePlus Ace 6 / ktm: Test 7 R5i-uwu (UwU recovery variant) LZ4.\nBase: R5e + Test6-R5i network/APN stack; touch: UwU Android 37 ODM HBP5 stack (own libs, libtinyxml2-v34) with old ktm-touch files retained as in UwU image.\nDistribution: UwU variant; R2/stock variant is built separately with stock ODM touch and reverted network overlays.\nRoot manager: BakaSU, FinaSU 2.2.1, SukiSU Ultra. No kernel; installed vendor_dlkm/system_dlkm/firmware used; not hardware-tested.\n"
   },
   "kernel": {
     "package": "Ace6-R2-daily-root-beta3-AnyKernel3.zip",
@@ -78,6 +78,56 @@
     {
       "path": "vendor/aera-network/modules/6.6.118-android15-8-ace6-r2-daily-root-4k/load-order.txt",
       "source": "device/oneplus/ktm/recovery/root/vendor/aera-network/modules/6.6.118-android15-8-ace6-r2-daily-root-4k/load-order.txt",
+      "mode": "0644"
+    },
+    {
+      "path": "init.recovery.qcom.rc",
+      "source": "device/oneplus/ktm/recovery/root/init.recovery.qcom.rc",
+      "mode": "0644"
+    },
+    {
+      "path": "system/bin/aera-touch-debug.sh",
+      "source": "device/oneplus/ktm/recovery/root/system/bin/aera-touch-debug.sh",
+      "mode": "0755"
+    },
+    {
+      "path": "vendor/odm/bin/hw/vendor-oplus-hardware-touch-V2-hbp5-service",
+      "source": "device/oneplus/ktm/recovery/root/vendor/odm/bin/hw/vendor-oplus-hardware-touch-V2-hbp5-service",
+      "mode": "0755"
+    },
+    {
+      "path": "vendor/odm/etc/init/vendor-oplus-hardware-touch-V2-hbp5-service.rc",
+      "source": "device/oneplus/ktm/recovery/root/vendor/odm/etc/init/vendor-oplus-hardware-touch-V2-hbp5-service.rc",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/odm/lib64/libtinyxml2-v34.so",
+      "source": "device/oneplus/ktm/recovery/root/vendor/odm/lib64/libtinyxml2-v34.so",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/lib64/libtinyxml2-v34.so",
+      "source": "device/oneplus/ktm/recovery/root/vendor/lib64/libtinyxml2-v34.so",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/odm/lib64/vendor.oplus.hardware.touch-V2-ndk.so",
+      "source": "device/oneplus/ktm/recovery/root/vendor/odm/lib64/vendor.oplus.hardware.touch-V2-ndk.so",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/lib64/vendor.oplus.hardware.touch-V2-ndk.so",
+      "source": "device/oneplus/ktm/recovery/root/vendor/lib64/vendor.oplus.hardware.touch-V2-ndk.so",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/odm/lib64/libolc_vnd.so",
+      "source": "device/oneplus/ktm/recovery/root/vendor/odm/lib64/libolc_vnd.so",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/firmware/tp/ktm/vnd_custom_config_main.xml",
+      "source": "device/oneplus/ktm/recovery/root/vendor/firmware/tp/ktm/vnd_custom_config_main.xml",
       "mode": "0644"
     }
   ]
