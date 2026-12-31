@@ -1,7 +1,7 @@
 {
-  "name": "Test7-R5i-touch",
-  "version": "v1.1.0-touch",
-  "description": "Test 7 R2-only: stock-matched ODM HBP5 touch, old touch stack removed, network patches/shim reverted to base R5e, Chinese operator patch removed; uwu variant separate.",
+  "name": "Test7-R5i-combined",
+  "version": "v1.1.0-combined",
+  "description": "Test 7 single recovery for R2/stock and UwU: both ODM HBP5 touch stacks auto-selected by kernel; dynamic network modules; automatic SIM APN retained; other network/CJK reverted; FinaSU 2.3.0.",
   "base": {
     "release": "ktm-base-r5e",
     "asset": "R5e.img",
@@ -13,11 +13,11 @@
     "partition": "recovery",
     "avb_algorithm": "NONE",
     "avb_rollback_index": 1,
-    "fingerprint": "aera/ktm/ktm:16/BP2A.250605.031.A2/Test7-R5i-touch:eng/test-keys"
+    "fingerprint": "aera/ktm/ktm:16/BP2A.250605.031.A2/Test7-R5i-combined:eng/test-keys"
   },
   "label": {
     "path": "system/etc/ktm-port.txt",
-    "text": "PLQ110 / OnePlus Ace 6 / ktm: Test 7 R5i-touch (R2/stock recovery variant) LZ4.\nBase: R5e; touch: stock-matched ODM HBP5 (stock HAL/rc/libs/firmware), old ktm-touch stack removed.\nNetwork: automatic SIM-switch APN shim/helper/prepare retained; Chinese operator mapping, our provider/network overlays and uwu network pack removed; base R5e provider/Wi-Fi scripts kept (mobile data bugs remain; waiting for uwu fix).\nDistribution: R2/stock variant only; uwu variant is separate and uses its own libs/touch/network.\nRoot manager: BakaSU, FinaSU 2.3.0, SukiSU Ultra. No kernel; installed vendor_dlkm/system_dlkm/firmware used; not hardware-tested.\n"
+    "text": "PLQ110 / OnePlus Ace 6 / ktm: Test 7 R5i-combined (single recovery for R2/stock and UwU) LZ4.\nTouch: both ODM HBP5 stacks carried; early-init selector picks UwU Android 37 stack on UwU kernel (\"uwu\" in osrelease), stock ODM stack otherwise; old ktm-touch stack removed.\nNetwork: dynamic modules from installed vendor_dlkm/system_dlkm; R2/ge106/UwU load-orders retained; automatic SIM-switch APN kept; Chinese operator mapping and other network overlays reverted to base R5e.\nRoot manager: BakaSU, FinaSU 2.3.0, SukiSU Ultra. No kernel; installed partitions used; not hardware-tested.\n"
   },
   "kernel": {
     "package": "Ace6-R2-daily-root-beta3-AnyKernel3.zip",
@@ -174,6 +174,36 @@
       "path": "sbin/ksud-baka",
       "source": "device/oneplus/ktm/recovery/root/sbin/ksud-baka",
       "mode": "0755"
+    },
+    {
+      "path": "system/bin/aera-touch-select.sh",
+      "source": "device/oneplus/ktm/recovery/root/system/bin/aera-touch-select.sh",
+      "mode": "0755"
+    },
+    {
+      "path": "vendor/aera-touch-uwu/bin/hw/vendor-oplus-hardware-touch-V2-hbp5-service",
+      "source": "device/oneplus/ktm/recovery/root/vendor/aera-touch-uwu/bin/hw/vendor-oplus-hardware-touch-V2-hbp5-service",
+      "mode": "0755"
+    },
+    {
+      "path": "vendor/aera-touch-uwu/lib64/vendor.oplus.hardware.touch-V2-ndk.so",
+      "source": "device/oneplus/ktm/recovery/root/vendor/aera-touch-uwu/lib64/vendor.oplus.hardware.touch-V2-ndk.so",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/aera-touch-uwu/lib64/libolc_vnd.so",
+      "source": "device/oneplus/ktm/recovery/root/vendor/aera-touch-uwu/lib64/libolc_vnd.so",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/aera-touch-uwu/lib64/libtinyxml2-v34.so",
+      "source": "device/oneplus/ktm/recovery/root/vendor/aera-touch-uwu/lib64/libtinyxml2-v34.so",
+      "mode": "0644"
+    },
+    {
+      "path": "vendor/aera-touch-uwu/firmware/vnd_custom_config_main.xml",
+      "source": "device/oneplus/ktm/recovery/root/vendor/aera-touch-uwu/firmware/vnd_custom_config_main.xml",
+      "mode": "0644"
     }
   ],
   "remove": [
@@ -185,9 +215,7 @@
     "vendor/lib64/ktm-touch/vendor.oplus.hardware.touch-V1-ndk.so",
     "vendor/lib64/ktm-touch/vendor.oplus.hardware.touch-V2-ndk.so",
     "vendor/lib64/ktm-touch",
-    "vendor/lib64/vendor.oplus.hardware.touch-V1-ndk.so",
-    "vendor/aera-network/modules/6.6.142-android15-8-4k-uwu/load-order.txt",
-    "vendor/aera-network/modules/6.6.142-android15-8-4k-uwu"
+    "vendor/lib64/vendor.oplus.hardware.touch-V1-ndk.so"
   ],
   "shim": {
     "path": "system/bin/recovery",

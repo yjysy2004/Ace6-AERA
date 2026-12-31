@@ -1,3 +1,10 @@
+# Test7-R5i-combined（2026-12-31）
+
+- 单 rec 合并原厂/stock 与 uwu：一个镜像带两套 ODM HBP5 触摸栈；`system/bin/aera-touch-select.sh` 在 early-init 按 `/proc/sys/kernel/osrelease` 选择（含 `uwu` 用 uwu Android 37 栈，否则原厂栈）；旧 `ktm-touch` 栈删除。
+- 网络：动态读取已安装 `vendor_dlkm/system_dlkm`；保留 R2/ge106/UwU load-order；自动切卡 APN 保留；运营商中文映射与其它网络覆盖回退 R5e。
+- Root：FinaSU 2.3.0；BakaSU ksud strip；FinaSU/BakaSU ksud 合计 13.22M。
+- 构建：overlay/remove 支持；本地/CI 校验；未实机。
+
 # Test7-R5i-touch（2026-12-31）
 
 - 触摸：改用原厂 `/odm` HBP5 单栈（HAL、rc、V2/libolc、`firmware/tp/ktm`、`libtinyxml2.so`、`libunwindstack.so`）；删除旧 `ktm-touchDaemon`/`touchDaemon`/旧 vendor HAL/旧 `ktm-touch` 库和 `init.recovery.ktm-touch.rc`；overlay 清单新增触摸文件并删除底包旧触摸。

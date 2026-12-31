@@ -149,7 +149,8 @@ def removed():
         assert path not in ENTRIES, "old touch remains: " + path
     assert "vendor/odm/bin/hw/vendor-oplus-hardware-touch-V2-hbp5-service" in ENTRIES
     assert "vendor/odm/etc/init/vendor-oplus-hardware-touch-V2-hbp5-service.rc" in ENTRIES
-    assert "vendor/aera-network/modules/6.6.142-android15-8-4k-uwu/load-order.txt" not in ENTRIES
+    assert "vendor/aera-touch-uwu/bin/hw/vendor-oplus-hardware-touch-V2-hbp5-service" in ENTRIES
+    assert "system/bin/aera-touch-select.sh" in ENTRIES
 
 
 def partitions():
@@ -267,7 +268,7 @@ getprop(){ cat "$1"; }
 
 check("分区大小、文件清单与逐文件 SHA-256", manifest)
 check("源码覆盖层与镜像一致", overlay)
-check("底包旧触摸与 uwu 网络包已删除", removed)
+check("底包旧触摸已删除，双触摸栈与选择器已安装", removed)
 check("自动切卡 APN shim", shim)
 for title, names in [
     ("网络", "aera-mobile-apn aera-cellular-provider wpa_cli wpa_supplicant"),

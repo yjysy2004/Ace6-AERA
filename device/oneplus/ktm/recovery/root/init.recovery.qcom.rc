@@ -155,3 +155,7 @@ on property:vendor.sys.listeners.registered=true && property:vendor.aera.crypto.
 # crypto.ready is a platform property: keep its trigger in the root init context.
 on property:crypto.ready=1
     start aera-crypto-prepare
+
+# Single image, two touch stacks: choose UwU stack on UwU kernel, stock otherwise.
+on early-init
+    exec u:r:recovery:s0 root root -- /system/bin/aera-touch-select.sh

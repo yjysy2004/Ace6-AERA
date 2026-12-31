@@ -1,6 +1,6 @@
-## Test7-R5i-touch 镜像检查
+## Test7-R5i-combined 镜像检查
 
-SHA-256 `2707aa62d7f903e617f2dc207fd03dac783f88f5a3b248dfd7632b296b41a797` · 4247 个条目。文件和配置检查不代表硬件已通过。
+SHA-256 `6457a689a3a36918cda51d0a2b96bc5b1f6c0a5e6282a49fe3daae06e8279e7b` · 4260 个条目。文件和配置检查不代表硬件已通过。
 
 - PASS 分区大小、文件清单与逐文件 SHA-256
 - PASS 源码覆盖层与镜像一致

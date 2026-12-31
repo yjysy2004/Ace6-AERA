@@ -8,7 +8,7 @@ coexistence patch/assets, the network pack, and the build scripts used for
 the local experiments.
 
 ## Current source state
-> **2026-12-31 更新（Test7-R5i-touch）**：本仓库只构建 **R2/stock recovery 变体**；触摸改为原厂 ODM HBP5，旧触摸栈与 uwu 网络包已删除；自动切卡 APN 保留，运营商中文映射和其他网络覆盖回退到底包 R5e（流量 bug 等 uwu 修）。uwu 版单独分发，用他自己的触摸/网络库。详见 `CHANGELOG.md`。
+> **2026-12-31 更新（Test7-R5i-combined）**：合并 rec 分支 `rec-combined`：一个镜像同时带原厂 ODM HBP5 与 uwu Android 37 触摸栈，按内核自动选择（`osrelease` 含 `uwu` 用 uwu 栈）；旧触摸栈删除；网络动态读取；自动切卡 APN 保留，运营商中文映射和其他网络覆盖回退到底包 R5e；FinaSU 2.3.0。详见 `CHANGELOG.md`。
 
 
 - AERA core: `1cabc50919d2587ba986f679f946f52963130fc1` (source snapshot).
