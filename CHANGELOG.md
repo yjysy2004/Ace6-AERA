@@ -1,3 +1,10 @@
+# Test7-R5i-touch（2026-12-31）
+
+- 触摸：改用原厂 `/odm` HBP5 单栈（HAL、rc、V2/libolc、`firmware/tp/ktm`、`libtinyxml2.so`、`libunwindstack.so`）；删除旧 `ktm-touchDaemon`/`touchDaemon`/旧 vendor HAL/旧 `ktm-touch` 库和 `init.recovery.ktm-touch.rc`；overlay 清单新增触摸文件并删除底包旧触摸。
+- 网络：保留自动按 SIM 切卡的 APN shim/助手/prepare 和 R2 Wi-Fi load-order；撤掉运营商中文映射、我们的 cellular provider/网络脚本覆盖和 uwu 网络包；回到底包 R5e network/provider/Wi-Fi 行为（流量 bug 仍在，等 uwu 修）。
+- 分发：本分支只做 R2/stock rec；uwu 版单独分发并使用自己的触摸/网络库。
+- 构建：`image-manifest.json` 增加 `remove` 支持；`build.py` 支持 overlay/remove/shim；审计/主机测试/CI 更新。未实机验证。
+
 # Changelog
 
 OnePlus Ace 6 (`PLQ110` / `ktm`) AERA Recovery adaptation.

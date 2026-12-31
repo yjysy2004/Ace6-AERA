@@ -8,8 +8,7 @@ executable; the full-source workflow is `.github/workflows/build-recovery.yml`.
 
 - `image-manifest.json` — single source of truth: base release/asset/SHA, overlay
   list, label, AVB settings, fingerprint, recovery shim inputs.
-- `build-native.sh` — builds `build/native/aera-cellular-provider` and
-  `build/native/aera-mobile-apn` from the ktm device tree.
+- `build-native.sh` — builds `build/native/aera-mobile-apn` (automatic SIM-switch APN helper) from the ktm device tree.
 - `build.py` — reads the manifest, applies the overlay and the one recovery
   shim, writes `recovery.img`, `port.json`, `SHA256SUMS`, AVB reports.
 - `sim_apn_shim.py` — the only binary patch: SIM-switch APN call in
@@ -50,7 +49,7 @@ uploaded for five days.
 
 ## Scope boundaries
 
-Source-controlled now: cellular provider, APN helper, network shell scripts,
+Source-controlled: automatic APN helper/shim/prepare and the R2 Wi-Fi load-order;
 Wi-Fi load-order files, label/AVB metadata and tests. Still prebuilt: the R5e
 base, including the AERA UI executable, plus the single recovery shim.
 
