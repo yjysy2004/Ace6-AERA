@@ -106,8 +106,9 @@ def network():
     )
     ge = "6.6.118-android15-8-ge10635625ae9-abogki577807702-4k"
     r2 = "6.6.118-android15-8-ace6-r2-daily-root-4k"
+    uwu = "6.6.142-android15-8-4k-uwu"
     LINES.append("- Wi-Fi 加载清单：" + ", ".join(profiles))
-    assert ge in profiles and r2 in profiles
+    assert ge in profiles and r2 in profiles and uwu in profiles
     order = data("vendor/aera-network/modules/" + r2 + "/load-order.txt")
     assert order == data("vendor/aera-network/modules/" + ge + "/load-order.txt")
     rows = order.splitlines()
@@ -266,6 +267,61 @@ getprop(){ cat "$1"; }
             ] == ["ctnet", "3gnet", "ctnet"]
 
 
+def touch_selector():
+    script = data("system/bin/aera-touch-select.sh").decode()
+    script = re.sub(r"^PATH=.*$", "PATH=/usr/bin:/bin", script, flags=re.M)
+    script = script.replace("/vendor/aera-touch-uwu", "__UWU_SRC__")
+    script = script.replace("/odm/", "./odm/").replace("/vendor/", "./vendor/")
+    script = script.replace("/proc/sys/kernel/osrelease", "./osrelease")
+    script = script.replace("/tmp/recovery.log", "./recovery.log")
+    script = script.replace("__UWU_SRC__", "./vendor/aera-touch-uwu")
+    stock_paths = [
+        "odm/bin/hw/vendor-oplus-hardware-touch-V2-hbp5-service",
+        "odm/lib64/vendor.oplus.hardware.touch-V2-ndk.so",
+        "odm/lib64/libolc_vnd.so",
+        "vendor/lib64/vendor.oplus.hardware.touch-V2-ndk.so",
+        "vendor/lib64/libolc_vnd.so",
+        "vendor/firmware/tp/ktm/vnd_custom_config_main.xml",
+    ]
+    uwu_paths = [
+        "vendor/aera-touch-uwu/bin/hw/vendor-oplus-hardware-touch-V2-hbp5-service",
+        "vendor/aera-touch-uwu/lib64/vendor.oplus.hardware.touch-V2-ndk.so",
+        "vendor/aera-touch-uwu/lib64/libolc_vnd.so",
+        "vendor/aera-touch-uwu/lib64/libtinyxml2-v34.so",
+        "vendor/aera-touch-uwu/firmware/vnd_custom_config_main.xml",
+    ]
+    for osrel, want_uwu in [
+        ("6.6.118-android15-8-ace6-r2-daily-root-4k", False),
+        ("6.6.142-android15-8-4k-uwu", True),
+    ]:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            for path in stock_paths:
+                f = root / path
+                f.parent.mkdir(parents=True, exist_ok=True)
+                f.write_text("stock:" + path)
+            for path in uwu_paths:
+                f = root / path
+                f.parent.mkdir(parents=True, exist_ok=True)
+                f.write_text("uwu:" + path)
+            (root / "osrelease").write_text(osrel + "\n")
+            sp.run(["bash"], cwd=root, input=script, text=True, timeout=10, check=True)
+            log = (root / "recovery.log").read_text()
+            if not want_uwu:
+                for path in stock_paths:
+                    assert (root / path).read_text().startswith("stock:"), path
+                assert "stock stack" in log and "uwu stack" not in log
+            else:
+                assert (root / "odm/bin/hw/vendor-oplus-hardware-touch-V2-hbp5-service").read_text().startswith("uwu:")
+                assert (root / "odm/lib64/vendor.oplus.hardware.touch-V2-ndk.so").read_text().startswith("uwu:")
+                assert (root / "odm/lib64/libolc_vnd.so").read_text().startswith("uwu:")
+                assert (root / "odm/lib64/libtinyxml2-v34.so").read_text().startswith("uwu:")
+                assert (root / "vendor/lib64/libtinyxml2-v34.so").read_text().startswith("uwu:")
+                assert (root / "vendor/firmware/tp/ktm/vnd_custom_config_main.xml").read_text().startswith("uwu:")
+                assert "uwu stack" in log
+    LINES.append("- 触摸自动选择模拟：stock 内核保持原厂栈，uwu 内核复制 uwu Android 37 栈（HAL/V2/libolc/libtinyxml2-v34/配置）；两种内核均通过。")
+
+
 check("分区大小、文件清单与逐文件 SHA-256", manifest)
 check("源码覆盖层与镜像一致", overlay)
 check("底包旧触摸已删除，双触摸栈与选择器已安装", removed)
@@ -277,8 +333,10 @@ for title, names in [
 ]:
     check("ELF 结构、执行权限与解释器：" + title, lambda names=names: elf(names))
 check("A/B、FBE、动态模块分区配置", partitions)
+check("网络脚本、加载清单与运行库", network)
 if "--mock" in sys.argv:
     check("镜像 APN 脚本模拟：默认、双卡、手填、字段缺失", prefs)
+    check("触摸自动选择脚本模拟：stock/uwu 内核", touch_selector)
 
 LINES += [
     "",
