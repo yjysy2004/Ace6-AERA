@@ -17,7 +17,7 @@
   },
   "label": {
     "path": "system/etc/ktm-port.txt",
-    "text": "PLQ110 / OnePlus Ace 6 / ktm: Test 7 R5i-touch (R2/stock recovery variant) LZ4.\nBase: R5e; touch: stock-matched ODM HBP5 (stock HAL/rc/libs/firmware), old ktm-touch stack removed.\nNetwork: automatic SIM-switch APN shim/helper/prepare retained; Chinese operator mapping, our provider/network overlays and uwu network pack removed; base R5e provider/Wi-Fi scripts kept (mobile data bugs remain; waiting for uwu fix).\nDistribution: R2/stock variant only; uwu variant is separate and uses its own libs/touch/network.\nRoot manager: BakaSU, FinaSU 2.2.1, SukiSU Ultra. No kernel; installed vendor_dlkm/system_dlkm/firmware used; not hardware-tested.\n"
+    "text": "PLQ110 / OnePlus Ace 6 / ktm: Test 7 R5i-touch (R2/stock recovery variant) LZ4.\nBase: R5e; touch: stock-matched ODM HBP5 (stock HAL/rc/libs/firmware), old ktm-touch stack removed.\nNetwork: automatic SIM-switch APN shim/helper/prepare retained; Chinese operator mapping, our provider/network overlays and uwu network pack removed; base R5e provider/Wi-Fi scripts kept (mobile data bugs remain; waiting for uwu fix).\nDistribution: R2/stock variant only; uwu variant is separate and uses its own libs/touch/network.\nRoot manager: BakaSU, FinaSU 2.3.0, SukiSU Ultra. No kernel; installed vendor_dlkm/system_dlkm/firmware used; not hardware-tested.\n"
   },
   "kernel": {
     "package": "Ace6-R2-daily-root-beta3-AnyKernel3.zip",
@@ -164,6 +164,16 @@
       "path": "vendor/aera-network/modules/6.6.118-android15-8-ace6-r2-daily-root-4k/load-order.txt",
       "source": "device/oneplus/ktm/recovery/root/vendor/aera-network/modules/6.6.118-android15-8-ace6-r2-daily-root-4k/load-order.txt",
       "mode": "0644"
+    },
+    {
+      "path": "sbin/ksud-fina",
+      "source": "device/oneplus/ktm/recovery/root/sbin/ksud-fina",
+      "mode": "0755"
+    },
+    {
+      "path": "sbin/ksud-baka",
+      "source": "device/oneplus/ktm/recovery/root/sbin/ksud-baka",
+      "mode": "0755"
     }
   ],
   "remove": [
